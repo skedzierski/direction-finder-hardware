@@ -67,7 +67,7 @@ fs = 512  # Sampling frequency (Hz)
 duration = 1  # seconds
 frequency = 5  # A4 note frequency (Hz)
 t = np.linspace(0, duration, int(fs * duration), endpoint=False)
-S = 0.8*signal.square(2 * np.pi * frequency * t)
+S = signal.square(2 * np.pi * frequency * t)
 
 plt.plot(t, S,'b')
 plt.ylim(-2, 2)
@@ -91,16 +91,17 @@ fixed_signal = fi(S)
 fixed_signal = np.array([sample.int[0] for sample in fixed_signal], dtype=np.int16).tobytes()
     
 ser = serial.Serial('COM10', 115200, timeout=1)
-print(read_status())
 send_data(fixed_signal)
-print(read_status())
 start_fft_computation()
-print(read_status())
 
-time.sleep(0.001)
-print(read_status())
+is_proc_finished = read_status().proc_finished
+
+while not is_proc_finished:
+    status = read_status()
+    print(status)
+    is_proc_finished = status.proc_finished
+
 data = get_fft_result()
-print(read_status())
 
 spectrum = []
 for i in range(0, len(data), 4):
