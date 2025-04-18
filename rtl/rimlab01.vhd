@@ -39,10 +39,10 @@ entity rimlab01 is
 			  START_PROC : out  STD_LOGIC;  -- sygna� wyzwalaj�cy algorytm
 			  PROC_WORKING : in  STD_LOGIC; -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-			  DOUT_DATA : out STD_LOGIC_VECTOR (15 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
+			  DOUT_DATA : out STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
 			  RD_DATA : in  STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_VECTOR (15 downto 0); -- 16-bitowy wynik przys�any z algorytmu
+			  DIN_RESULT : in  STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
 			  WR_RESULT : in  STD_LOGIC; -- sygna� wpisuj�cy nowy wynik z din_result			  
 			  
 			  -- Testowe wyj�cia do sterowania LED
@@ -73,7 +73,7 @@ end component;
 component rams_tdp_generic is
  generic (
 	  ADDR_WIDTH : natural := 10;
-	  DATA_DIDTH : natural := 16 );
+	  DATA_DIDTH : natural := 32 );
  port(
   clka  : in  std_logic;
   clkb  : in  std_logic;
@@ -94,22 +94,22 @@ signal wrn,busy,rdn,data_ready,wr_gated: std_logic;
 signal data_tx,data_rx : std_logic_vector(7 downto 0);
 
 -- Pami�� DANYCH
--- Port A: 16-bitowy odczyt
+-- Port A: 32-bitowy odczyt
 signal rd_ptr_data : std_logic_vector(9 downto 0);
 -- signal ZERO16:  std_logic_vector(15 downto 0);
 
 -- Port B: 8-bitowy zapis/odczyt
 signal dout_data_ram : std_logic_vector(7 downto 0);
-signal addr_rd : std_logic_vector(10 downto 0);
-signal addr_8bit, wr_ptr : std_logic_vector(10 downto 0);
+signal addr_rd : std_logic_vector(11 downto 0);
+signal addr_8bit, wr_ptr : std_logic_vector(11 downto 0);
 signal WR_Data_RAM_8bit : std_logic;
 signal WR_Data_RAM_8bit_v : std_logic_vector(0 downto 0);
 
 
 -- Pami�� WYNIK�W
--- Port A: 16-bitowy zapis
+-- Port A: 32-bitowy zapis
 signal addr_result_wr : std_logic_vector(9 downto 0);
-signal wr_result_ram2 : std_logic_vector(1 downto 0);
+signal wr_result_ram2 : std_logic_vector(3 downto 0);
 
 -- Port B: 8-bitowy odczyt/zapis
 signal dout_result_ram  : std_logic_vector(7 downto 0);
@@ -183,14 +183,14 @@ u_tx : uart_tx PORT MAP(
    --------------------------------------------------------------------------
 mem_data: BRAM_TDP_MACRO
    generic map (
-      BRAM_SIZE => "18Kb", -- Target BRAM, "18Kb" or "36Kb" 
+      BRAM_SIZE => "36Kb", -- Target BRAM, "18Kb" or "36Kb" 
       DEVICE => "7SERIES", -- Target Device: "VIRTEX5", "VIRTEX6", "7SERIES", "SPARTAN6" 
       DOA_REG => 0, -- Optional port A output register (0 or 1)
       DOB_REG => 0, -- Optional port B output register (0 or 1)
       INIT_A => X"000000000", -- Initial values on A output port
       INIT_B => X"000000000", -- Initial values on B output port
       INIT_FILE => "NONE",
-      READ_WIDTH_A => 16,   -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
+      READ_WIDTH_A => 32,   -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
       READ_WIDTH_B => 8,   -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
       SIM_COLLISION_CHECK => "ALL", -- Collision check enable "ALL", "WARNING_ONLY", 
                                     -- "GENERATE_X_ONLY" or "NONE" 
@@ -198,17 +198,17 @@ mem_data: BRAM_TDP_MACRO
       SRVAL_B => X"000000000",   -- Set/Reset value for B port output
       WRITE_MODE_A => "WRITE_FIRST", -- "WRITE_FIRST", "READ_FIRST" or "NO_CHANGE" 
       WRITE_MODE_B => "WRITE_FIRST", -- "WRITE_FIRST", "READ_FIRST" or "NO_CHANGE" 
-      WRITE_WIDTH_A => 16, -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
+      WRITE_WIDTH_A => 32, -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
       WRITE_WIDTH_B => 8 -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
 	  )
    port map (
-		-- Port A : ODCZYT - wysy�anie danych 16-bitowych do zewn�trznego algorytmu
-      DOA => dout_data, -- Output port-A data, width=16
-      DIA => X"0000",       -- Input port-A data, width=16
-      ADDRA => rd_ptr_data, -- Input port-A address, width=10
+		-- Port A : ODCZYT - wysy�anie danych 32-bitowych do zewn�trznego algorytmu
+      DOA => dout_data, -- Output port-A data, width=32
+      DIA => X"00000000",       -- Input port-A data, width=32
+      ADDRA => rd_ptr_data, -- Input port-A address, width=11
       CLKA => CLK,     -- 1-bit input port-A clock
       ENA => '1',       -- 1-bit input port-A enable
-      WEA => "00",       -- Input port-A write enable, width defined by Port A depth
+      WEA => "0000",       -- Input port-A write enable, width defined by Port A depth
       REGCEA => '0', -- 1-bit input port-A output register enable
       RSTA => '0',     -- 1-bit input port-A reset
 
@@ -227,18 +227,18 @@ WR_Data_RAM_8bit_v <= (others => WR_Data_RAM_8bit);
 
 
 ------------------------------------------------------------------------------
--- Blok pami�ci 1k x 16 na WYNIKI wpisane z zewn�trznego algorytmu
+-- Blok pami�ci 1k x 32 na WYNIKI wpisane z zewn�trznego algorytmu
 ------------------------------------------------------------------------------
 mem_result: BRAM_TDP_MACRO
    generic map (
-      BRAM_SIZE => "18Kb", -- Target BRAM, "18Kb" or "36Kb" 
+      BRAM_SIZE => "36Kb", -- Target BRAM, "18Kb" or "36Kb" 
       DEVICE => "7SERIES", -- Target Device: "VIRTEX5", "VIRTEX6", "7SERIES", "SPARTAN6" 
       DOA_REG => 0, -- Optional port A output register (0 or 1)
       DOB_REG => 0, -- Optional port B output register (0 or 1)
       INIT_A => X"000000000", -- Initial values on A output port
       INIT_B => X"000000000", -- Initial values on B output port
       INIT_FILE => "NONE",
-      READ_WIDTH_A => 16,   -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
+      READ_WIDTH_A => 32,   -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
       READ_WIDTH_B => 8,   -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
       SIM_COLLISION_CHECK => "ALL", -- Collision check enable "ALL", "WARNING_ONLY", 
                                     -- "GENERATE_X_ONLY" or "NONE" 
@@ -246,13 +246,13 @@ mem_result: BRAM_TDP_MACRO
       SRVAL_B => X"000000000",   -- Set/Reset value for B port output
       WRITE_MODE_A => "WRITE_FIRST", -- "WRITE_FIRST", "READ_FIRST" or "NO_CHANGE" 
       WRITE_MODE_B => "WRITE_FIRST", -- "WRITE_FIRST", "READ_FIRST" or "NO_CHANGE" 
-      WRITE_WIDTH_A => 16, -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
+      WRITE_WIDTH_A => 32, -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
       WRITE_WIDTH_B => 8 -- Valid values are 1-36 (19-36 only valid when BRAM_SIZE="36Kb")
 	  )
    port map (
-		-- Port A : zapis 16-bitowy z zewn�trznego algorytmu
-      DOA => open, -- Output port-A data, width=16
-      DIA => din_result,       -- Input port-A data, width=16
+		-- Port A : zapis 32-bitowy z zewn�trznego algorytmu
+      DOA => open, -- Output port-A data, width=32
+      DIA => din_result,       -- Input port-A data, width=32
       ADDRA => addr_result_wr, -- Input port-A address, width=10
       CLKA => CLK,     -- 1-bit input port-A clock
       ENA => '1',       -- 1-bit input port-A enable
@@ -263,7 +263,7 @@ mem_result: BRAM_TDP_MACRO
 		-- Port B : 8-bitowy odczyt ca�ej pami�ci przez RS-232 lub testowy zapis z RS-232
       DOB => dout_result_ram,       -- Output port-B data, width=8
       DIB => data_rx,       -- Input port-B data, width=8
-      ADDRB => addr_8bit,   -- Input port-B address, width=11
+      ADDRB => addr_8bit,   -- Input port-B address, width=12
       CLKB => CLK,     -- 1-bit input port-B clock
       ENB => '1',       -- 1-bit input port-B enable
       WEB => WR_Result_RAM_8bit_v, -- Input port-B write enable, width defined by Port B depth
@@ -273,13 +273,13 @@ mem_result: BRAM_TDP_MACRO
 
 WR_Result_RAM_8bit_v <= (others => WR_Result_RAM_8bit);
 
--- 16-bitowy dost�p (WR) z portu A
+-- 32-bitowy dost�p (WR) z portu A
 addr_result_wr <= dcnt (9 downto 0);
 --wr_result_ram2 <= wr_result & wr_result; -- tu by�a mo�liwo�� nadpisania pocz�tku BRAM
 
 -- zabezpieczenie przed nadpisaniem pami�ci wynik�w: pozwala wpisa� tylko 1024 s�owa do pami�ci BRAM
 wr_gated <= wr_result when dcnt(15 downto 10)="000000" else '0'; 
-wr_result_ram2 <= wr_gated & wr_gated;
+wr_result_ram2 <= wr_gated & wr_gated & wr_gated & wr_gated;
 
 -- Prze��czanie adresu zapisu / odczytu pami�ci przez port 8-bitowy
 addr_8bit <= wr_ptr when WR_Data_RAM_8bit='1' or WR_Result_RAM_8bit='1' else addr_rd;
@@ -294,13 +294,13 @@ addr_8bit <= wr_ptr when WR_Data_RAM_8bit='1' or WR_Result_RAM_8bit='1' else add
 --  - zako�czenie "[]"
 -- Transmisja zajmuje 0,178s przy pr�dko�ci 115200 bps
 
---- Przesy�anie bloku pami�ci 2k x 8 przez UART po odebraniu komendy :ST lub :SU
+--- Przesy�anie bloku pami�ci 4k x 8 przez UART po odebraniu komendy :ST lub :SU
 automat_dma: process (RST, clk)
 begin
 if RST='1' then
    stan <= IDLE; 
 	WRN <= '0';
-	addr_rd <= "00000000000";
+	addr_rd <= (others => '0');
 	DATA_TX <= X"00";	
 --	dma_busy <='0';
 	
@@ -309,7 +309,7 @@ elsif rising_edge(clk) then
    if stan=IDLE then -- oczekiwanie na sygna� START
 		if DMA_START='1' 	then 	--dma_busy <='1';
 										stan<=HDR1;
-										addr_rd <= "00000000000";
+										addr_rd <= (others => '0');
 										cksum <= X"0000";
 		end if;
 	
@@ -355,32 +355,34 @@ elsif rising_edge(clk) then
 		else WRN <= not BUSY;
 		end if;		
 		
-	-- Wysy�anie 2kB danych z RAM
+	-- Wysy�anie 4kB danych z RAM
 	elsif stan=RDMEM then -- odczyt bajtu z RAM
 		WRN <= '0';
 		STAN<=SENDMEM;
 		--DATA_TX <= dout_data_ram;		
 		-- Odczyt 8-bitowo danych z jednej lub drugiej pami�ci
-		if odczyt_mem='1' then DATA_TX <= dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
-		elsif odczyt_mem_danych='1' then DATA_TX <= dout_data_ram; -- :SU, Odczyt pami�ci danych
+		if odczyt_mem='1' then 
+			DATA_TX <= dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
+		elsif odczyt_mem_danych='1' then 
+			DATA_TX <= dout_data_ram; -- :SU, Odczyt pami�ci danych
 		end if;
-		
-		
-		
 	elsif stan=SENDMEM then -- wys�anie bajtu z RAM
 		--DATA_TX <= dout_data_ram;		
 		-- Odczyt 8-bitowo danych z jednej lub drugiej pami�ci
-		if odczyt_mem='1' then DATA_TX <= dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
-		elsif odczyt_mem_danych='1' then DATA_TX <= dout_data_ram; -- :SU, Odczyt pami�ci danych
+		if odczyt_mem='1' then 
+			DATA_TX <= dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
+		elsif odczyt_mem_danych='1' then 
+			DATA_TX <= dout_data_ram; -- :SU, Odczyt pami�ci danych
 		end if;
 
 		if WRN='1' then -- ju� wys�ano bajt do UART
 			cksum <= cksum + DATA_TX; --dout_data_ram;	
 			WRN <= '0';
-			if addr_rd="11111111111" then
+			if addr_rd="111111111111" then
 				stan <= CCNT1; -- Koniec przesy�ania zawarto�ci RAM
 --				dma_busy <='0';
-			else addr_rd<=addr_rd+1;
+			else 
+				addr_rd<=addr_rd+1;
 				stan<=RDMEM;
 			end if;			
 		else WRN <= not BUSY; -- wys�a�, je�li UART gotowy

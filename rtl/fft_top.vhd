@@ -62,10 +62,10 @@ component rimlab01 is -- Modu� komunikacji z komputerem PC przez port UART/USB
 			  START_PROC : out  STD_LOGIC;  -- sygna� wyzwalaj�cy algorytm
 			  PROC_WORKING : in  STD_LOGIC; -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-			  DOUT_DATA : out STD_LOGIC_VECTOR (15 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
+			  DOUT_DATA : out STD_LOGIC_VECTOR (31 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
 			  RD_DATA : in  STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_VECTOR (15 downto 0); -- 16-bitowy wynik przys�any z algorytmu
+			  DIN_RESULT : in  STD_LOGIC_VECTOR (31 downto 0); -- 16-bitowy wynik przys�any z algorytmu
 			  WR_RESULT : in  STD_LOGIC; -- sygna� wpisuj�cy nowy wynik z din_result
 			  -- Testowe wyj�cia do sterowania LED
 			  LED_BLINK : out STD_LOGIC
@@ -102,10 +102,10 @@ signal FFT_DIN, FFT_DOUT : STD_LOGIC_VECTOR (31 downto 0);
 signal START_PROC : STD_LOGIC;    -- sygna� wyzwalaj�cy algorytm
 signal PROC_WORKING : STD_LOGIC;  -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-signal SRC_DATA : STD_LOGIC_VECTOR (15 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
+signal SRC_DATA : STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
 signal SRC_RD : STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 
-signal RESULT_DATA : STD_LOGIC_VECTOR (15 downto 0); -- 16-bitowy wynik przys�any z algorytmu
+signal RESULT_DATA : STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
 signal RESULT_WR : STD_LOGIC; -- sygna� wpisuj�cy nowy wynik podany na din_result
 
 signal RST : STD_LOGIC; -- zerowanie wszystkich automat�w (aktywny stan H)			  
@@ -158,8 +158,8 @@ blok_fft : fft_lab5
 
 
  SRC_RD <= FFT_RFD and PROC_WORKING;
- FFT_DIN <= X"0000"&SRC_DATA; -- tylko cz�� rzeczywista danych na wej. 
- RESULT_DATA <= FFT_DOUT(15 downto 0); -- cz�� rzeczywista widma na wyj.
+ FFT_DIN <= SRC_DATA; -- tylko cz�� rzeczywista danych na wej. 
+ RESULT_DATA <= FFT_DOUT; -- cz�� rzeczywista widma na wyj.
  	
 
 -- Blok komunikacji przez UART
