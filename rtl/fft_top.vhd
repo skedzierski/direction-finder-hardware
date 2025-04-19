@@ -114,7 +114,7 @@ signal TXD2 : STD_LOGIC;
 -- Sygna�y dla testowego algorytmu przetwarzania danych
 type typy_stanow is (IDLE, RD_DAT, WR_DAT); 
 signal stan_alg: typy_stanow;  -- maszyna stanu do odczytywania i zapisywania danych
-signal cnt_data : integer range 0 to 1023; -- licznik wpisanych s��w wyniku
+signal cnt_data : integer range 0 to 4095; -- licznik wpisanych s��w wyniku
 
 -------------------------------------------------------------
 
@@ -215,7 +215,7 @@ elsif rising_edge(clk) then
 --			RESULT_WR<='0'; -- ju� dokonano wpisu s�owa do pami�ci wynik�w
 
          if RESULT_WR='1' then-- je�li dokonano wpisu s�owa do pami�ci wynik�w:			
-			if cnt_data=1023 then -- czy koniec pracy algorytmu?			 	
+			if cnt_data=4095 then -- czy koniec pracy algorytmu?			 	
 			         stan_alg<=IDLE;
 			         PROC_WORKING<='0';  																						
 			else cnt_data<=cnt_data+1; -- pobranie nast�pnego s�owa danych w kolejnym cyklu zegara
