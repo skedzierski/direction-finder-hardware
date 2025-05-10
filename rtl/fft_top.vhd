@@ -16,6 +16,7 @@ library IEEE;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_arith.all ; 
 use ieee.std_logic_unsigned.all ;
+use work.rim.all;
 
 
 entity fft_top is
@@ -50,7 +51,12 @@ end fft_top;
 
 architecture ar1 of fft_top is
 
+constant FFTS_NUM : natural := 4;
+
 component rimlab01 is -- Modu� komunikacji z komputerem PC przez port UART/USB
+    generic (
+      FFTS_NUM : natural := 4
+    );
     Port ( 
 			  -- Komunikacja ze �wiatem zewn�trznym	
            CLK : in  STD_LOGIC; -- zegar 100MHz z generatora na p�ytce ewaluacyjnej
@@ -59,14 +65,14 @@ component rimlab01 is -- Modu� komunikacji z komputerem PC przez port UART/USB
            TXD : out  STD_LOGIC;-- szeregowe wyj�cie danych do portu UART			  
 			  			  
 			  -- Komunikacja z algorytmem przetwarzania danych
-			  START_PROC : out  STD_LOGIC;  -- sygna� wyzwalaj�cy algorytm
-			  PROC_WORKING : in  STD_LOGIC; -- flaga sygnalizuj�ca dzia�anie algorytmu
+			  START_PROC : out  STD_LOGIC_VECTOR(0 to FFTS_NUM-1);  -- sygna� wyzwalaj�cy algorytm
+			  PROC_WORKING : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-			  DOUT_DATA : out STD_LOGIC_VECTOR (31 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
-			  RD_DATA : in  STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data
+			  DOUT_DATA : out STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
+			  RD_DATA : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_VECTOR (31 downto 0); -- 16-bitowy wynik przys�any z algorytmu
-			  WR_RESULT : in  STD_LOGIC; -- sygna� wpisuj�cy nowy wynik z din_result
+			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 16-bitowy wynik przys�any z algorytmu
+			  WR_RESULT : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik z din_result
 			  -- Testowe wyj�cia do sterowania LED
 			  LED_BLINK : out STD_LOGIC
 			  );
@@ -95,30 +101,49 @@ COMPONENT fft_lab5
   );
 END COMPONENT;
 
-signal FFT_RFD : STD_LOGIC;
-signal FFT_DIN, FFT_DOUT : STD_LOGIC_VECTOR (31 downto 0);
+signal s_clk : std_logic;
+
+signal FFT_RFD : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);
+signal FFT_DIN, FFT_DOUT : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0);
 
 -- Sygna�y do komunikacji z algorytmem przetwarzania danych
-signal START_PROC : STD_LOGIC;    -- sygna� wyzwalaj�cy algorytm
-signal PROC_WORKING : STD_LOGIC;  -- flaga sygnalizuj�ca dzia�anie algorytmu
+signal START_PROC : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);    -- sygna� wyzwalaj�cy algorytm
+signal PROC_WORKING : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);  -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-signal SRC_DATA : STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
-signal SRC_RD : STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
+signal SRC_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
+signal SRC_RD : STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 
-signal RESULT_DATA : STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
-signal RESULT_WR : STD_LOGIC; -- sygna� wpisuj�cy nowy wynik podany na din_result
+signal RESULT_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal RESULT_WR : STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik podany na din_result
 
 signal RST : STD_LOGIC; -- zerowanie wszystkich automat�w (aktywny stan H)			  
 signal TXD2 : STD_LOGIC;
 
 -- Sygna�y dla testowego algorytmu przetwarzania danych
 type typy_stanow is (IDLE, RD_DAT, WR_DAT); 
-signal stan_alg: typy_stanow;  -- maszyna stanu do odczytywania i zapisywania danych
-signal cnt_data : integer range 0 to 4095; -- licznik wpisanych s��w wyniku
+type typy_stanow_vec is array (natural range <>) of typy_stanow;
+signal stan_alg: typy_stanow_vec(0 to FFTS_NUM-1);  -- maszyna stanu do odczytywania i zapisywania danych
+
+type natural_vec is array(natural range <>) of integer range 0 to 4095;
+signal cnt_data : natural_vec(0 to FFTS_NUM-1); -- licznik wpisanych s��w wyniku
+
+ATTRIBUTE MARK_DEBUG : STRING;
+ATTRIBUTE MARK_DEBUG OF stan_alg : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF SRC_DATA : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF src_rd : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF result_data : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF result_wr : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF fft_rfd : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF fft_din : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF fft_dout : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF proc_working : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF s_clk : SIGNAL IS "true";
 
 -------------------------------------------------------------
 
 begin
+
+s_clk <= clk;
 	
 -- Instacja modu�u IP z algorytmem FFT	
 -- filtr_1 : fir_lab5
@@ -131,6 +156,7 @@ begin
     -- m_axis_data_tdata  => FIR_DOUT
   -- );	
 
+gen_fft: for ii in 0 to FFTS_NUM-1 generate
 blok_fft : fft_lab5
   PORT MAP (
     aclk => CLK,
@@ -138,28 +164,30 @@ blok_fft : fft_lab5
     s_axis_config_tvalid => '0',
     s_axis_config_tready => open,
     
-    s_axis_data_tdata => FFT_DIN,
-    s_axis_data_tvalid => SRC_RD,
-    s_axis_data_tready => FFT_RFD,    
+    s_axis_data_tdata => FFT_DIN(ii),
+    s_axis_data_tvalid => SRC_RD(ii),
+    s_axis_data_tready => FFT_RFD(ii),    
     s_axis_data_tlast => '0',
     
-    m_axis_data_tdata => FFT_DOUT,
-    m_axis_data_tvalid => RESULT_WR,
-    m_axis_data_tready => PROC_WORKING,
+    m_axis_data_tdata => FFT_DOUT(ii),
+    m_axis_data_tvalid => RESULT_WR(ii),
+    m_axis_data_tready => PROC_WORKING(ii),
     m_axis_data_tlast => open
 );    
 --    event_frame_started => open,
 --    event_tlast_unexpected => open,
---    event_tlast_missing => open,
+--    event_tlast_missing => open,   
 --    event_status_channel_halt => open,
 --    event_data_in_channel_halt => open,
 --    event_data_out_channel_halt => open
 --  );
 
 
- SRC_RD <= FFT_RFD and PROC_WORKING;
- FFT_DIN <= SRC_DATA; -- tylko cz�� rzeczywista danych na wej. 
- RESULT_DATA <= FFT_DOUT; -- cz�� rzeczywista widma na wyj.
+ SRC_RD(ii) <= FFT_RFD(ii) and PROC_WORKING(ii);
+ FFT_DIN(ii) <= SRC_DATA(ii); -- tylko cz�� rzeczywista danych na wej. 
+ RESULT_DATA(ii) <= FFT_DOUT(ii); -- cz�� rzeczywista widma na wyj.
+
+ end generate gen_fft;
  	
 
 -- Blok komunikacji przez UART
@@ -184,51 +212,56 @@ rim1 : rimlab01 PORT MAP(
 --------------------------------------------------------------------------------
 -- Automat do sterowania prac� modu�u FFT
 --------------------------------------------------------------------------------
+gen_fill_mem: for ii in 0 to FFTS_NUM-1 generate
+
 fill_mem: process (RST, clk)
 begin
 if RST='1' then -- zerowanie automatu
-    stan_alg <= IDLE; 
-	PROC_WORKING<='0';
-	cnt_data<=0;
+  stan_alg(ii) <= IDLE; 
+    PROC_WORKING(ii)<='0';
+    cnt_data(ii)<=0;
 --	SRC_RD <= '0';
 --	RESULT_DATA <= x"0000";
 --	RESULT_WR<='0';
 elsif rising_edge(clk) then
 	
-   if stan_alg=IDLE then -- oczekiwanie na sygna� START dla algorytmu		
-		if START_PROC='1' then -- Uruchomienie p�tli algorytmu	
-				PROC_WORKING<='1'; -- sygnalizacja dzia�ania algorytmu
-				cnt_data<=0;
+   if stan_alg(ii)=IDLE then -- oczekiwanie na sygna� START dla algorytmu		
+		if START_PROC(ii)='1' then -- Uruchomienie p�tli algorytmu	
+        PROC_WORKING(ii)<='1'; -- sygnalizacja dzia�ania algorytmu
+				cnt_data(ii)<=0;
 --				SRC_RD <= '1'; 
-				stan_alg<=RD_DAT; 
+				stan_alg(ii)<=RD_DAT; 
 		else	-- oczekiwanie na sygna� START w bezczynno�ci
-				PROC_WORKING<='0';
+				PROC_WORKING(ii)<='0';
 --				SRC_RD <= '0';
 --				RESULT_WR<='0';
 		end if;
 
-	elsif stan_alg=RD_DAT then -- Odczytanie s�owa z pami�ci danych i wykonywanie "przetwarzania danych"		
+	elsif stan_alg(ii)=RD_DAT then -- Odczytanie s�owa z pami�ci danych i wykonywanie "przetwarzania danych"		
 --		SRC_RD <= '0';
---		stan_alg<=WR_DAT;
+--		stan_alg(ii)<=WR_DAT;
 --		RESULT_WR<='1'; -- w nast. cyklu zegara nast�pi wpis s�owa RESULT_DATA do pami�ci wynik�w		
---	elsif stan_alg=WR_DAT then -- Wpisanie s�owa do pami�ci wynik�w		
+--	elsif stan_alg(ii)=WR_DAT then -- Wpisanie s�owa do pami�ci wynik�w		
 --			RESULT_WR<='0'; -- ju� dokonano wpisu s�owa do pami�ci wynik�w
-
-         if RESULT_WR='1' then-- je�li dokonano wpisu s�owa do pami�ci wynik�w:			
-			if cnt_data=4095 then -- czy koniec pracy algorytmu?			 	
-			         stan_alg<=IDLE;
-			         PROC_WORKING<='0';  																						
-			else cnt_data<=cnt_data+1; -- pobranie nast�pnego s�owa danych w kolejnym cyklu zegara
-					stan_alg<=RD_DAT; 
+      if RESULT_WR(ii)='1' then-- je�li dokonano wpisu s�owa do pami�ci wynik�w:			
+			if cnt_data(ii)=4095 then -- czy koniec pracy algorytmu?			 	
+			         stan_alg(ii)<=IDLE;
+			         PROC_WORKING(ii)<='0';  																						
+			else 
+        cnt_data(ii)<=cnt_data(ii)+1; -- pobranie nast�pnego s�owa danych w kolejnym cyklu zegara
+				stan_alg(ii)<=RD_DAT; 
 --					SRC_RD <= '1';
 			end if; -- if cnt_data
 		 end if;-- RESULT_WR	
 		
-	else stan_alg <= IDLE;
+	else 
+    stan_alg(ii) <= IDLE;
 	end if; -- stan
 	
 end if; -- RST/CLK
-end process;	
+end process;
+
+end generate gen_fill_mem;
 
 
 -- Wyprowadzenia sygna��w na zewn�trz uk�adu FPGA
@@ -236,11 +269,11 @@ RST <= btnC; -- jako Reset uk�adu
 txd <= TXD2;
 
 -- Testowe po��czenie LED�w i prze��cznik�w
-LED0 <= START_PROC;
-LED1 <= PROC_WORKING;
-LED2 <= SRC_RD;
+LED0 <= START_PROC(0);
+LED1 <= PROC_WORKING(0);
+LED2 <= SRC_RD(0);
 
-led3 <= result_wr;
+led3 <= result_wr(0);
 led4 <= rst;
 led5 <= not rxd;
 led6 <= not txd2;

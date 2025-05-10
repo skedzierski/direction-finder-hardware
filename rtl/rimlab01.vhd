@@ -21,7 +21,7 @@ use ieee.std_logic_1164.all;
 
 package rim is
 	--constant FFTS_NUM := 4;
-	type std_logic_2d_vector is array (natural range <>, natural range <>) of std_logic;
+	type std_logic_2d_vector is array (natural range <>) of std_logic_vector;
 end package rim;
 	
 library ieee;
@@ -29,6 +29,7 @@ use ieee.std_logic_1164.all;
 
 use ieee.std_logic_arith.all; 
 use ieee.std_logic_unsigned.all;
+use ieee.numeric_std.all;
 
 Library UNISIM;
 use UNISIM.vcomponents.all;
@@ -40,7 +41,8 @@ use work.rim.all;
 
 entity rimlab01 is
 	generic(
-		FFTS_NUM : natural := 4
+		FFTS_NUM : natural := 4;
+		IS_SIM : boolean := false
 	);
     Port ( 
            -- Komunikacja ze �wiatem zewn�trznym	
@@ -50,14 +52,14 @@ entity rimlab01 is
            TXD : out  STD_LOGIC;-- szeregowe wyj�cie danych do portu UART			  
 			  			  
 			  -- Komunikacja z algorytmem przetwarzania danych
-			  START_PROC : out  STD_LOGIC;  -- sygna� wyzwalaj�cy algorytm
-			  PROC_WORKING : in  STD_LOGIC; -- flaga sygnalizuj�ca dzia�anie algorytmu
+			  START_PROC : out  STD_LOGIC_VECTOR(0 to FFTS_NUM-1);  -- sygna� wyzwalaj�cy algorytm
+			  PROC_WORKING : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-			  DOUT_DATA : out STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
-			  RD_DATA : in  STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data
+			  DOUT_DATA : out STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
+			  RD_DATA : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_VECTOR (31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
-			  WR_RESULT : in  STD_LOGIC; -- sygna� wpisuj�cy nowy wynik z din_result			  
+			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+			  WR_RESULT : in  STD_LOGIC_VECTOR (0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik z din_result			  
 			  
 			  -- Testowe wyj�cia do sterowania LED
 			  LED_BLINK : out STD_LOGIC;
@@ -102,59 +104,84 @@ COMPONENT fft_ram
 END COMPONENT;
 
 
-signal wrn,busy,rdn,data_ready,wr_gated: std_logic;
-signal data_tx,data_rx : std_logic_vector(7 downto 0);
+signal data_ready, wrn, rdn, busy: std_logic;
+signal wr_gated: std_logic_vector(0 to FFTS_NUM-1);
+signal data_tx,data_rx, prev_data_rx : std_logic_vector(7 downto 0);
 
 -- Pami�� DANYCH
 -- Port A: 32-bitowy odczyt
-signal rd_ptr_data : std_logic_vector(11 downto 0);
+signal rd_ptr_data : std_logic_2d_vector(0 to FFTS_NUM-1)(11 downto 0); 
 -- signal ZERO16:  std_logic_vector(15 downto 0);
 
 -- Port B: 8-bitowy zapis/odczyt
-signal dout_data_ram : std_logic_vector(7 downto 0);
-signal addr_rd : std_logic_vector(13 downto 0);
-signal addr_8bit, wr_ptr : std_logic_vector(13 downto 0);
-signal WR_Data_RAM_8bit : std_logic;
-signal WR_Data_RAM_8bit_v : std_logic_vector(0 downto 0);
+signal dout_data_ram : std_logic_2d_vector(0 to FFTS_NUM-1)(7 downto 0);
+signal addr_rd : std_logic_2d_vector(0 to FFTS_NUM-1)(13 downto 0);
+signal addr_8bit, wr_ptr : std_logic_2d_vector(0 to FFTS_NUM-1)(13 downto 0);
+signal WR_Data_RAM_8bit : std_logic_vector(0 to FFTS_NUM-1);
+signal WR_Data_RAM_8bit_v : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 
 
 -- Pami�� WYNIK�W
 -- Port A: 32-bitowy zapis
-signal addr_result_wr : std_logic_vector(11 downto 0);
-signal wr_result_ram2 : std_logic_vector(0 downto 0);
+signal addr_result_wr : std_logic_2d_vector(0 to FFTS_NUM-1)(11 downto 0);
+signal wr_result_ram2 : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 
 -- Port B: 8-bitowy odczyt/zapis
-signal dout_result_ram  : std_logic_vector(7 downto 0);
-signal WR_Result_RAM_8bit : std_logic;
-signal WR_Result_RAM_8bit_v : std_logic_vector(0 downto 0);
+signal dout_result_ram  : std_logic_2d_vector(0 to FFTS_NUM-1)(7 downto 0);
+signal WR_Result_RAM_8bit : std_logic_vector(0 to FFTS_NUM-1);
+signal WR_Result_RAM_8bit_v : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 
 
 
 
-type typy_stanow is (IDLE, HDR1, HDR2, HDR3, HDR4, RDMEM, SENDMEM, CCNT1, CCNT2, CCNT3, CCNT4, DCNT1, DCNT2, SENDSUM1, SENDSUM2, END1, END2); 
+type typy_stanow is (IDLE, HDR1, HDR2, HDR3, HDR4, RDMEM, SENDMEM, CCNT1, CCNT2, CCNT3, CCNT4, DCNT1, DCNT2, GET_ARG, SENDSUM1, SENDSUM2, END1, END2); 
 signal stan,stan_rx: typy_stanow; 
 
 signal DMA_START: std_logic;
 --signal dma_busy : std_logic;
 
-signal RESET_CCNT, working : std_logic;
-signal ccnt : std_logic_vector (31 downto 0);
-signal dcnt : std_logic_vector(15 downto 0);
+signal RESET_CCNT : std_logic_vector(0 to FFTS_NUM-1);
+signal working : std_logic_vector(0 to FFTS_NUM-1);
+signal ccnt : std_logic_2d_vector (0 to FFTS_NUM-1)(31 downto 0);
+signal dcnt : std_logic_2d_vector(0 to FFTS_NUM-1)(15 downto 0);
+signal dcnt_ovf : std_logic_vector(0 to FFTS_NUM-1);
 signal cksum : std_logic_vector(15 downto 0);
 
 signal rxwdt : std_logic_vector(23 downto 0);
 signal RESET_RX_STAN : std_logic;
 signal odczyt_mem, odczyt_mem_danych : std_logic;
 
-signal STATUS_REGISTER : std_logic_vector(7 downto 0);
+signal STATUS_REGISTER : std_logic_2d_vector(0 to FFTS_NUM-1)(7 downto 0);
 
-signal processing_start, START_PROC0, PROC_WORKING_REG, PROC_FINISHED, dcnt_ovf : std_logic;
+signal START_PROC0 : std_logic_vector(0 to FFTS_NUM-1);
+signal processing_start, PROC_WORKING_REG, PROC_FINISHED : std_logic_vector(0 to FFTS_NUM-1);
+
+signal mem_bank_select : natural range 0 to 3;
+signal selected_addr_rd : std_logic_vector(13 downto 0);
+signal selected_dout_data_ram : std_logic_vector(7 downto 0);
+signal selected_dout_result_ram : std_logic_vector(7 downto 0);
+signal selected_wr_ptr : std_logic_vector(13 downto 0);
+signal selected_WR_Data_RAM_8bit : std_logic;
+signal selected_WR_Result_RAM_8bit : std_logic;
+signal selected_dcnt : std_logic_vector(15 downto 0);
+signal selected_ccnt : std_logic_vector(31 downto 0);
+--signal selected_wr_result : std_logic;
+signal selected_STATUS_REGISTER : std_logic_vector(7 downto 0);
+
 
 constant DIV_RATE : integer := 10000000;
 signal cntdiv1 : integer range 0 to (DIV_RATE-1);
 
 signal led_miga : std_logic;
 signal led_idzie : std_logic_vector (7 downto 0);
+
+-- ATTRIBUTE MARK_DEBUG : STRING;
+
+-- ATTRIBUTE MARK_DEBUG OF addr_result_wr : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF din_result : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF DOUT_DATA : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF RD_DATA : SIGNAL IS "true";
+
 
 -------------------------------------------------------------
 
@@ -180,6 +207,8 @@ u_tx : uart_tx PORT MAP(
 	txd => txd
 	);
 
+gen_mem: for ii in 0 to FFTS_NUM-1 generate
+
 ------------------------------------------------------------------------------
 -- Blok pami�ci 4k x 32bit na DANE wysy�ane do zewn�trznego algorytmu
 ------------------------------------------------------------------------------
@@ -200,20 +229,20 @@ mem_data : fft_ram
 	 clka => CLK, -- 1-bit input port-A clock
 	 ena => '1', -- 1-bit input port-A enable
 	 wea => "0", -- Input port-A write enable, width defined by Port A depth
-	 addra => rd_ptr_data, -- Input port-A address, width=12
+	 addra => rd_ptr_data(ii), -- Input port-A address, width=12
 	 dina => x"00000000", -- Input port-A data, width=32
-	 douta => dout_data, -- Output port-A data, width=32
+	 douta => dout_data(ii), -- Output port-A data, width=32
 
 	-- Port B : 8-bitowy zapis z RS-232 lub testowy odczyt ca�ej pami�ci przez RS-232
 	 clkb => CLK, -- 1-bit input port-B clock
 	 enb => '1', -- 1-bit input port-B enable
-	 web => WR_Data_RAM_8bit_v, -- Input port-B write enable, width defined by Port B depth
-	 addrb => addr_8bit, -- Input port-B address, width=13
+	 web => WR_Data_RAM_8bit_v(ii), -- Input port-B write enable, width defined by Port B depth
+	 addrb => addr_8bit(ii), -- Input port-B address, width=13
 	 dinb => data_rx, -- Input port-B data, width=8
-	 doutb => dout_data_ram-- Output port-B data, width=8
+	 doutb => dout_data_ram(ii) -- Output port-B data, width=8
    );
 
-WR_Data_RAM_8bit_v <= (others => WR_Data_RAM_8bit);
+WR_Data_RAM_8bit_v(ii) <= (others => WR_Data_RAM_8bit(ii));
 
 
 ------------------------------------------------------------------------------
@@ -224,33 +253,34 @@ mem_result : fft_ram
 	-- Port A : zapis 32-bitowy z zewn�trznego algorytmu
 	 clka => CLK,
 	 ena => '1',
-	 wea => wr_result_ram2,
-	 addra => addr_result_wr,
-	 dina => din_result,
+	 wea => wr_result_ram2(ii),
+	 addra => addr_result_wr(ii),
+	 dina => din_result(ii),
 	 douta => open,
 
 		-- Port B : 8-bitowy odczyt ca�ej pami�ci przez RS-232 lub testowy zapis z RS-232
 	 clkb => CLK,
 	 enb => '1',
-	 web => WR_Result_RAM_8bit_v,
-	 addrb => addr_8bit,
+	 web => WR_Result_RAM_8bit_v(ii),
+	 addrb => addr_8bit(ii),
 	 dinb => data_rx,
-	 doutb => dout_result_ram
-   );
+	 doutb => dout_result_ram(ii)
+);
 
-WR_Result_RAM_8bit_v <= (others => WR_Result_RAM_8bit);
+WR_Result_RAM_8bit_v(ii) <= (others => WR_Result_RAM_8bit(ii));
 
 -- 32-bitowy dost�p (WR) z portu A
-addr_result_wr <= dcnt (11 downto 0);
+addr_result_wr(ii) <= dcnt(ii)(11 downto 0);
 --wr_result_ram2 <= wr_result & wr_result; -- tu by�a mo�liwo�� nadpisania pocz�tku BRAM
 
 -- zabezpieczenie przed nadpisaniem pami�ci wynik�w: pozwala wpisa� tylko 4096 s�owa do pami�ci BRAM
-wr_gated <= wr_result when dcnt(15 downto 12)="0000" else '0'; 
-wr_result_ram2(0) <= wr_gated;
+wr_gated(ii) <= wr_result(ii) when dcnt(ii)(15 downto 12)="0000" else '0'; 
+wr_result_ram2(ii)(0) <= wr_gated(ii);
 
 -- Prze��czanie adresu zapisu / odczytu pami�ci przez port 8-bitowy
-addr_8bit <= wr_ptr when WR_Data_RAM_8bit='1' or WR_Result_RAM_8bit='1' else addr_rd;
+addr_8bit(ii) <= wr_ptr(ii) when WR_Data_RAM_8bit(ii)='1' or WR_Result_RAM_8bit(ii)='1' else addr_rd(ii);
 
+end generate gen_mem;
 
 --- Ten proces wysy�a przez UART po kolei: 
 --  - nag��wek "D10:", 
@@ -267,7 +297,7 @@ begin
 if RST='1' then
    stan <= IDLE; 
 	WRN <= '0';
-	addr_rd <= (others => '0');
+	selected_addr_rd <= (others => '0');
 	DATA_TX <= X"00";	
 --	dma_busy <='0';
 	
@@ -275,16 +305,18 @@ elsif rising_edge(clk) then
 	
    if stan=IDLE then -- oczekiwanie na sygna� START
 		if DMA_START='1' 	then 	--dma_busy <='1';
-										stan<=HDR1;
-										addr_rd <= (others => '0');
-										cksum <= X"0000";
+			stan<=HDR1;
+			selected_addr_rd <= (others => '0');
+			cksum <= X"0000";
 		end if;
 	
 	elsif stan=HDR1 then -- nadanie 1 znaku nag��wka
 		DATA_TX <= X"44";	
-		if WRN='1' and BUSY='1' then WRN<='0';
-												STAN<=HDR2;
-		else WRN <= not BUSY;
+		if WRN='1' and BUSY='1' then 
+			WRN<='0';
+			STAN<=HDR2;
+		else 
+			WRN <= not BUSY;
 		end if;		
 
 	elsif stan=HDR2 then -- nadanie 2 znaku nag��wka
@@ -304,21 +336,24 @@ elsif rising_edge(clk) then
 		end if;
 		
 		if WRN='1' and BUSY='1' then WRN<='0';
-												STAN<=HDR4;
-		else WRN <= not BUSY;
+			STAN<=HDR4;
+		else 
+			WRN <= not BUSY;
 		end if;		
 
 	elsif stan=HDR4 then -- nadanie 4 znaku nag��wka
 		if odczyt_mem='1' or odczyt_mem_danych='1' then
 			DATA_TX <= X"3A";	
 		else
-			DATA_TX <= STATUS_REGISTER;
+			DATA_TX <= selected_STATUS_REGISTER;
 		end if;
 		
 		if WRN='1' and BUSY='1' then WRN<='0';												
-				if odczyt_mem='1' or odczyt_mem_danych='1' then STAN<=RDMEM;
-				else STAN <= IDLE;
-				end if;				
+			if odczyt_mem='1' or odczyt_mem_danych='1' 
+				then STAN<=RDMEM;
+			else 
+				STAN <= IDLE;
+			end if;				
 		else WRN <= not BUSY;
 		end if;		
 		
@@ -329,27 +364,27 @@ elsif rising_edge(clk) then
 		--DATA_TX <= dout_data_ram;		
 		-- Odczyt 8-bitowo danych z jednej lub drugiej pami�ci
 		if odczyt_mem='1' then 
-			DATA_TX <= dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
+			DATA_TX <= selected_dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
 		elsif odczyt_mem_danych='1' then 
-			DATA_TX <= dout_data_ram; -- :SU, Odczyt pami�ci danych
+			DATA_TX <= selected_dout_data_ram; -- :SU, Odczyt pami�ci danych
 		end if;
 	elsif stan=SENDMEM then -- wys�anie bajtu z RAM
 		--DATA_TX <= dout_data_ram;		
 		-- Odczyt 8-bitowo danych z jednej lub drugiej pami�ci
 		if odczyt_mem='1' then 
-			DATA_TX <= dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
+			DATA_TX <= selected_dout_result_ram;	   -- :ST, Odczyt pami�ci wynik�w
 		elsif odczyt_mem_danych='1' then 
-			DATA_TX <= dout_data_ram; -- :SU, Odczyt pami�ci danych
+			DATA_TX <= selected_dout_data_ram; -- :SU, Odczyt pami�ci danych
 		end if;
 
 		if WRN='1' then -- ju� wys�ano bajt do UART
 			cksum <= cksum + DATA_TX; --dout_data_ram;	
 			WRN <= '0';
-			if addr_rd=(x"3FFF") then
+			if selected_addr_rd=(x"3FFF") then
 				stan <= CCNT1; -- Koniec przesy�ania zawarto�ci RAM
 --				dma_busy <='0';
 			else 
-				addr_rd<=addr_rd+1;
+				selected_addr_rd<=selected_addr_rd+1;
 				stan<=RDMEM;
 			end if;			
 		else WRN <= not BUSY; -- wys�a�, je�li UART gotowy
@@ -357,15 +392,15 @@ elsif rising_edge(clk) then
 
 	-- Nadanie 4 bajt�w licznika cykli
 	elsif stan=CCNT1 then -- nadanie 1 bajtu z licznika cykli
-		DATA_TX <= ccnt (7 downto 0); --X"77";	
+		DATA_TX <= selected_ccnt (7 downto 0); --X"77";	
 		if WRN='1' and BUSY='1' then WRN<='0';
-												cksum <= cksum + DATA_TX;
-												STAN<=CCNT2;
+			cksum <= cksum + DATA_TX;
+			STAN<=CCNT2;
 		else WRN <= not BUSY;
 		end if;		
 
 	elsif stan=CCNT2 then -- nadanie 2 bajtu z licznika cykli
-		DATA_TX <= ccnt (15 downto 8); --X"78";	
+		DATA_TX <= selected_ccnt (15 downto 8); --X"78";	
 		if WRN='1' and BUSY='1' then WRN<='0';
 												cksum <= cksum + DATA_TX;
 												STAN<=CCNT3;
@@ -374,36 +409,36 @@ elsif rising_edge(clk) then
 
 
 	elsif stan=CCNT3 then -- nadanie 3 bajtu z licznika cykli
-		DATA_TX <= ccnt (23 downto 16); --X"79";	
+		DATA_TX <= selected_ccnt (23 downto 16); --X"79";	
 		if WRN='1' and BUSY='1' then WRN<='0';
-												cksum <= cksum + DATA_TX;
-												STAN<=CCNT4;
+			cksum <= cksum + DATA_TX;
+			STAN<=CCNT4;
 		else WRN <= not BUSY;
 		end if;		
 
 	elsif stan=CCNT4 then -- nadanie 4 bajtu z licznika cykli
-		DATA_TX <= ccnt (31 downto 24); --X"7A";	
+		DATA_TX <= selected_ccnt (31 downto 24); --X"7A";	
 		if WRN='1' and BUSY='1' then WRN<='0';
-												cksum <= cksum + DATA_TX;
---												STAN<=SENDSUM1;
-												STAN<=DCNT1;
+			cksum <= cksum + DATA_TX;
+			--STAN<=SENDSUM1;
+			STAN<=DCNT1;
 		else WRN <= not BUSY;
 		end if;		
 
 	-- Nadanie 2 bajt�w licznika wpisanych danych "dcnt"
 	elsif stan=DCNT1 then -- nadanie 1 bajtu licznika danych
-		DATA_TX <= dcnt (7 downto 0); 
+		DATA_TX <= selected_dcnt (7 downto 0); 
 		if WRN='1' and BUSY='1' then WRN<='0';
-												cksum <= cksum + DATA_TX;
-												STAN<=DCNT2;
+			cksum <= cksum + DATA_TX;
+			STAN<=DCNT2;
 		else WRN <= not BUSY;
 		end if;		
 
 	elsif stan=DCNT2 then -- nadanie 2 bajtu licznika danych
-		DATA_TX <= dcnt (15 downto 8); 
+		DATA_TX <= selected_dcnt (15 downto 8); 
 		if WRN='1' and BUSY='1' then WRN<='0';
-												cksum <= cksum + DATA_TX;
-												STAN<=SENDSUM1;
+			cksum <= cksum + DATA_TX;
+			STAN<=SENDSUM1;
 		else WRN <= not BUSY;
 		end if;		
 
@@ -443,21 +478,20 @@ elsif rising_edge(clk) then
 end if; -- RST/CLK
 end process;	
 
-
-
-
-
 -- Odbi�r komend z UARTa
 -- Uwaga! znaki komend musz� by� przysy�ane w odst�pach nie wi�kszych ni� 0,33s, inaczej automat odbiorczy si� resetuje
-automat_odiorczy: process (RST, clk)
+automat_odiorczy: process (RST, clk) is
+	variable write_size : std_logic_vector(13 downto 0);
 begin
 if RST='1' then
    stan_rx <= IDLE; 	
 	DMA_START<='0';
 	rxwdt <= X"000000";
 	RESET_RX_STAN<='0';
-	processing_start<='0';
-	wr_ptr <= (OTHERS => '0');
+	processing_start<=(others => '0');
+	selected_wr_ptr <= (OTHERS => '0');
+	prev_data_rx <= (others => '0');
+	mem_bank_select <= 0;
 	
 elsif rising_edge(clk) then
 	
@@ -475,7 +509,7 @@ elsif rising_edge(clk) then
 	
    if stan_rx=IDLE then -- oczekiwanie na sygna� START
 		DMA_START<='0';
-		processing_start<='0';
+		processing_start<=(others => '0');
 		if rdn='1' and data_ready='1'	and data_rx=X"3A" then 	-- : 
 			stan_rx<=HDR1;				
 		end if;
@@ -491,12 +525,12 @@ elsif rising_edge(clk) then
 	
 	elsif stan_rx=HDR2 then 
 		if rdn='1' and data_ready='1'	then
-			if    data_rx=X"54" then stan_rx<=CCNT1; 	-- T					
+			if    data_rx=X"54" then stan_rx<=GET_ARG; prev_data_rx <= data_rx; -- T					
 			elsif data_rx=X"49" then stan_rx<=CCNT2; 	-- I								
-			elsif data_rx=X"52" then stan_rx<=CCNT3; 	-- R
-			elsif data_rx=X"44" then stan_rx<=CCNT4; 	-- D
-			elsif data_rx=X"45" then stan_rx<=DCNT1; 	-- E
-			elsif data_rx=X"55" then stan_rx<=DCNT2; 	-- U								
+			elsif data_rx=X"52" then stan_rx<=GET_ARG; prev_data_rx <= data_rx; -- R
+			elsif data_rx=X"44" then stan_rx<=GET_ARG; prev_data_rx <= data_rx;	-- D
+			elsif data_rx=X"45" then stan_rx<=GET_ARG; prev_data_rx <= data_rx;	-- E
+			elsif data_rx=X"55" then stan_rx<=GET_ARG; prev_data_rx <= data_rx;	-- U								
 			else stan_RX <= IDLE;
 			end if;
 		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
@@ -512,7 +546,10 @@ elsif rising_edge(clk) then
 
 	elsif stan_rx=DCNT2 then  -- odebrano komend� :SU
 		if rdn='1' and data_ready='1'	then
-			if data_rx=X"0D" then odczyt_mem_danych<='1'; odczyt_mem<='0'; DMA_START<='1';-- <CR>
+			if data_rx=X"0D" then -- <CR> 
+				odczyt_mem_danych<='1'; 
+				odczyt_mem<='0'; 
+				DMA_START<='1';
 			end if;
 			stan_RX <= IDLE;
 		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
@@ -520,7 +557,8 @@ elsif rising_edge(clk) then
 	
 	elsif stan_rx=CCNT2 then  -- odebrano komend� :SI
 		if rdn='1' and data_ready='1'	then
-			if data_rx=X"0D" then processing_start<='1';	-- <CR>
+			if data_rx=X"0D" then 
+				processing_start<=(others =>'1');	-- <CR>
 			end if;
 			stan_RX <= IDLE;
 		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
@@ -528,78 +566,130 @@ elsif rising_edge(clk) then
 
 	elsif stan_rx=CCNT3 then  -- odebrano komend� :SR
 		if rdn='1' and data_ready='1'	then
-			if data_rx=X"0D" then odczyt_mem<='0'; odczyt_mem_danych<='0'; DMA_START<='1';	-- <CR>
+			if data_rx=X"0D" then 
+				odczyt_mem<='0'; 
+				odczyt_mem_danych<='0';
+				DMA_START<='1';	-- <CR>
 			end if;
+			
 			stan_RX <= IDLE;
-		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
+		elsif RESET_RX_STAN='1' then 
+			stan_RX <= IDLE;	
 		end if;	
 
-	elsif stan_rx=CCNT4 then  -- odebrano :SD
-		if rdn='1' and data_ready='1'	then
-			if data_rx=X"3D" then stan_RX<=SENDMEM; wr_ptr <= (OTHERS => '0'); -- odebrano komend� :SD=
-			else stan_RX <= IDLE;
-			end if;			
-		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
-		end if;	
+	elsif stan_rx=GET_ARG then  -- odebrano :S(D|E)(0|1|2|3)
+		if rdn='1' and data_ready='1' then
+			if data_rx=X"30" then 
+				mem_bank_select <= 0;
+			elsif data_rx=X"31" then
+				mem_bank_select <= 1;
+			elsif data_rx=X"32" then
+				mem_bank_select <= 2;
+			elsif data_rx=X"33" then
+				mem_bank_select <= 3;
+			else 
+				stan_RX <= IDLE;
+			end if;
 
+			if prev_data_rx = x"54" then
+				stan_RX <= CCNT1;
+			elsif prev_data_rx = x"45" then
+				stan_RX <= DCNT1;
+			elsif prev_data_rx = x"55" then
+				stan_RX <= DCNT2;
+			elsif prev_data_rx = x"44" then
+				stan_RX <= CCNT4;
+			elsif prev_data_rx = x"52" then
+				stan_RX <= CCNT3;
+			else
+				stan_RX <= IDLE;
+			end if; 			
+		elsif RESET_RX_STAN='1' then 
+			stan_RX <= IDLE;	
+		end if;
+	elsif stan_rx=CCNT4 then 
+		if rdn='1' and data_ready='1' then
+			if data_rx=X"3D" then
+				stan_RX<=SENDMEM;
+				selected_wr_ptr <= (others => '0'); -- odebrano :SD(0|1|2|3)=
+ 			elsif RESET_RX_STAN='1' then
+				stan_RX <= IDLE;
+			end if;
+		end if;
 	elsif stan_rx=DCNT1 then  -- odebrano :SE
 		if rdn='1' and data_ready='1'	then
-			if data_rx=X"3D" then stan_RX<=RDMEM; wr_ptr <= (OTHERS => '0'); -- odebrano komend� :SE=
-			else stan_RX <= IDLE;
+			if data_rx=X"3D" then 
+				stan_RX<=RDMEM;
+				selected_wr_ptr <= (others => '0');
+			else 
+				stan_RX <= IDLE;
 			end if;			
-		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
+		elsif RESET_RX_STAN='1' then 
+			stan_RX <= IDLE;	
 		end if;	
 
 		
 	elsif stan_rx=SENDMEM then  -- realizacja :SD= , wpisywanie danych z UART do pami�ci danych RAM 
 		if rdn='1' and data_ready='1'	then
-				if wr_ptr=(x"fff" & "11") then stan_RX <= IDLE;
-				else wr_ptr <= wr_ptr +1;
-				end if;
-		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
+			if IS_SIM then
+				write_size := "00" & x"003";
+			else
+				write_size := (x"fff" & "11");
+			end if;
+			if selected_wr_ptr=write_size then 
+				stan_RX <= IDLE;
+			else 
+				selected_wr_ptr <= selected_wr_ptr +1;
+			end if;
+		elsif 
+			RESET_RX_STAN='1' then stan_RX <= IDLE;	
 		end if;	
 
 	elsif stan_rx=RDMEM then  -- realizacja :SE= ,  wpisywanie danych z UART do pami�ci wynik�w RAM
 		if rdn='1' and data_ready='1'	then
-				if wr_ptr=(x"fff" & "11") then stan_RX <= IDLE;
-				else wr_ptr <= wr_ptr +1;
+				if selected_wr_ptr=(x"fff" & "11") then stan_RX <= IDLE;
+				else selected_wr_ptr <= selected_wr_ptr +1;
 				end if;
 		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
 		end if;	
 
 	else stan_rx <= IDLE;
 	end if; -- stan
-	
+
 end if; -- RST/CLK
 end process;
 
 -- realizacja :SD= , wpisywanie danych z UART do pami�ci danych RAM 
-WR_Data_RAM_8bit <= '1' when stan_rx=SENDMEM  and rdn='1' and data_ready='1' else '0';
+selected_WR_Data_RAM_8bit <= '1' when stan_rx=SENDMEM  and rdn='1' and data_ready='1' else '0';
 
 -- realizacja :SE= ,  wpisywanie danych z UART do pami�ci wynik�w RAM
-WR_Result_RAM_8bit <= '1' when stan_rx=RDMEM  and rdn='1' and data_ready='1' else '0';
+selected_WR_Result_RAM_8bit <= '1' when stan_rx=RDMEM  and rdn='1' and data_ready='1' else '0';
 
 
 -- Uruchamianie zewn�trznego algorytmu przetwarzania danych
 handshake: process (RST, clk)
 begin
 if RST='1' then
-	START_PROC0 <= '0';
-	PROC_WORKING_REG <= '0';
-	PROC_FINISHED <= '0';	
+	for ii in 0 to FFTS_NUM-1 loop
+		START_PROC0(ii) <= '0';
+		PROC_WORKING_REG(ii) <= '0';
+		PROC_FINISHED(ii) <= '0';
+	end loop;
 elsif rising_edge(clk) then
 	
-   if processing_start='1' then -- oczekiwanie na sygna� START z automatu stanu RX, po odebraniu komendy :SI\x0D
-		START_PROC0 <= '1';
-		PROC_WORKING_REG <= '0';
-		PROC_FINISHED <= '0';	
-	elsif PROC_WORKING='1' then
-		START_PROC0 <= '0';
-		PROC_WORKING_REG <= '1';
-	elsif PROC_WORKING='0' and PROC_WORKING_REG='1' then
-		PROC_WORKING_REG <= '0';
-		PROC_FINISHED <= '1';		
-	end if;	
+   for ii in 0 to FFTS_NUM-1 loop
+	if processing_start(ii)='1' then -- oczekiwanie na sygna� START z automatu stanu RX, po odebraniu komendy :SI\x0D
+		START_PROC0(ii) <= '1';
+		PROC_WORKING_REG(ii) <= '0';
+		PROC_FINISHED(ii) <= '0';	
+	elsif PROC_WORKING(ii)='1' then
+		START_PROC0(ii) <= '0';
+		PROC_WORKING_REG(ii) <= '1';
+	elsif PROC_WORKING(ii)='0' and PROC_WORKING_REG(ii)='1' then
+		PROC_WORKING_REG(ii) <= '0';
+		PROC_FINISHED(ii) <= '1';		
+	end if;
+	end loop;
 	
 end if; -- RST/CLK
 end process;	
@@ -610,35 +700,40 @@ end process;
 -- adresowanie 16-bitowego odczytu z pami�ci danych
 licznik_cykli: process (RST, RESET_CCNT, clk)
 begin
-if RST='1' or RESET_CCNT='1' then
-   ccnt <= (others => '0');	
-	dcnt <= (others => '0');
-	dcnt_ovf <='0';	
-	rd_ptr_data <= (others => '0');
+if RST='1' or RESET_CCNT=x"F" then
+   for ii in 0 to FFTS_NUM-1 loop
+		ccnt(ii) <= (others => '0');
+		dcnt(ii) <= (others => '0');	
+		dcnt_ovf(ii) <='0';
+		rd_ptr_data(ii) <= (others => '0');
+	end loop;	
 	
 elsif rising_edge(clk) then
 	-- Zliczanie czasu pracy zewn�trznego algorytmu przetwarzania danych
-	if working='1' then 
-			ccnt <= ccnt + 1;
-	end if; -- working
-	
-	-- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
-	if wr_result='1' then	   	   
-	   --if not (dcnt=X"03FF") then 
-	   if dcnt >= X"4000" then -- sygnalizacja przepe�nienia pami�ci
-			dcnt_ovf<='1';
-		end if;
+	for ii in 0 to FFTS_NUM-1 loop
+		if working(ii)='1' then 
+			ccnt(ii) <= ccnt(ii) + 1;
+		end if; -- working
 
-	   if dcnt/=X"FFFF" then -- licznik dcnt zlicza tylko do 64k !
-		  dcnt <= dcnt + 1;
+		if dcnt(ii) >= X"4000" then -- sygnalizacja przepe�nienia pami�ci
+			dcnt_ovf(ii)<='1';
 		end if;
-				
-	end if; --wr_result
+		-- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
+		if wr_result(ii)='1' then	   	   
+		   --if not (dcnt=X"03FF") then 
 	
-	-- Adresowanie 16-bitowego odczytu z pami�ci danych
-	if rd_data='1' and not (rd_ptr_data="1111111111") then
-		rd_ptr_data <= rd_ptr_data +1;
-	end if;  -- rd_data
+		   if dcnt(ii)/=X"FFFF" then -- licznik dcnt zlicza tylko do 64k !
+			dcnt(ii) <= dcnt(ii) + 1;
+		   end if;
+					
+		end if; --wr_result
+		-- Adresowanie 32-bitowego odczytu z pami�ci danych
+		if rd_data(ii)='1' and not (rd_ptr_data(ii)=x"FFF") then
+			rd_ptr_data(ii) <= rd_ptr_data(ii)+1;
+		end if;  -- rd_data
+	end loop;
+	
+	
 end if; -- RST/CLK
 end process;	
 
@@ -646,8 +741,24 @@ RESET_CCNT <= processing_start; --START_PROC0;
 START_PROC <= START_PROC0;
 working <= PROC_WORKING;
 
--- Rejestr statusu odczytywany komend� :SR 
-STATUS_REGISTER <=  "0100" & dcnt_ovf & PROC_FINISHED & PROC_WORKING & START_PROC0;
+-- Rejestr statusu odczytywany komend� :SR
+gen_stat_reg: for ii in 0 to FFTS_NUM-1 generate 
+	STATUS_REGISTER(ii) <= std_logic_vector(to_unsigned(ii, 4)) & dcnt_ovf(ii) & PROC_FINISHED(ii) & PROC_WORKING(ii) & START_PROC0(ii);
+end generate gen_stat_reg;
+
+selected_dout_data_ram <= dout_data_ram(mem_bank_select);
+selected_dout_result_ram <= dout_result_ram(mem_bank_select);
+selected_dcnt <= dcnt(mem_bank_select);
+selected_ccnt <= ccnt(mem_bank_select);
+--selected_wr_result <= wr_result(mem_bank_select);
+--selected_rd_data <= rd_data(mem_bank_select);
+selected_STATUS_REGISTER <= STATUS_REGISTER(mem_bank_select);
+gen_mem_bank_mux: for ii in 0 to FFTS_NUM-1 generate
+	addr_rd(ii) <= selected_addr_rd when mem_bank_select = ii else (others => '0');
+	wr_ptr(ii) <= selected_wr_ptr when mem_bank_select = ii else (others => '0');
+	WR_Data_RAM_8bit(ii) <= selected_WR_Data_RAM_8bit when mem_bank_select = ii else '0';
+	WR_Result_RAM_8bit(ii) <= selected_WR_Result_RAM_8bit when mem_bank_select = ii else '0';
+end generate gen_mem_bank_mux;
 
 
 dzielnik_czestotliwosci: process (clk)

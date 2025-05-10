@@ -4,7 +4,7 @@
 -- 
 -- Create Date:    14:38:57 10/11/2012 
 -- Design Name: Nadajnik UART
--- wejœcie zegara CLK : 100 MHz, prêdkoœæ transmisji : 115200 bps
+-- wejï¿½cie zegara CLK : 100 MHz, prï¿½dkoï¿½ï¿½ transmisji : 115200 bps
 -- Uruchomiono, sprawdzono na Spartan3A 700
 ----------------------------------------------------------------------------------
 library IEEE;
@@ -15,9 +15,9 @@ use IEEE.STD_LOGIC_1164.ALL;
 entity uart_tx is
     Port ( clk : in  STD_LOGIC; 
            rst : in  STD_LOGIC;
-           wren : in  STD_LOGIC; -- '1' wpisuje bajt do wys³ania
-           din : in  STD_LOGIC_VECTOR (7 downto 0); -- wejœcie bajtu do wys³ania
-           busy : out  STD_LOGIC; -- '1' sygnalizuje zajêtoœæ modu³u, 0=mo¿na wpisywaæ dane
+           wren : in  STD_LOGIC; -- '1' wpisuje bajt do wysï¿½ania
+           din : in  STD_LOGIC_VECTOR (7 downto 0); -- wejï¿½cie bajtu do wysï¿½ania
+           busy : out  STD_LOGIC; -- '1' sygnalizuje zajï¿½toï¿½ï¿½ moduï¿½u, 0=moï¿½na wpisywaï¿½ dane
            txd : out  STD_LOGIC
 			  );
 end uart_tx;
@@ -45,6 +45,7 @@ begin
 if RST='1' then
    stan <= IDLE;  
 	SHREG <= (others => '1');
+	busy <= '0';
 	
 elsif rising_edge(clk) then
 
