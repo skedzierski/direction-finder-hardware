@@ -128,16 +128,16 @@ type natural_vec is array(natural range <>) of integer range 0 to 4095;
 signal cnt_data : natural_vec(0 to FFTS_NUM-1); -- licznik wpisanych s��w wyniku
 
 ATTRIBUTE MARK_DEBUG : STRING;
-ATTRIBUTE MARK_DEBUG OF stan_alg : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF SRC_DATA : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF src_rd : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF result_data : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF result_wr : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF fft_rfd : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF fft_din : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF fft_dout : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF proc_working : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF s_clk : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF stan_alg : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF SRC_DATA : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF src_rd : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF result_data : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF result_wr : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF fft_rfd : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF fft_din : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF fft_dout : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF proc_working : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF s_clk : SIGNAL IS "true";
 
 -------------------------------------------------------------
 
