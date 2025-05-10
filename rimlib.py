@@ -1,6 +1,7 @@
 import struct
 import serial
 import sys
+from dataclasses import dataclass
 
 
 class Status:
@@ -19,6 +20,12 @@ class Status:
     
     def get_raw_status(self):
         return self.status
+    
+@dataclass
+class fft_stats:
+    processing_time: float
+    data_size: int
+
 
 class rim_module:
     MEM_SIZE = 4*4096
@@ -31,6 +38,7 @@ class rim_module:
     
     def __init__(self, comport: str):
         self.ser = serial.Serial(comport, 115200, timeout=2)
+        self.summary = []
     
     def read_status(self, bank=0):
         command = f':SR{bank}\r'
@@ -69,7 +77,7 @@ class rim_module:
         command = f':ST{bank}\r'
         self.ser.write(command.encode('ascii'))
         result = bytearray(self.ser.read(rim_module.ST_ANS_SIZE))
-        print(f"Read {len(result)} bytes", f"expected {rim_module.ST_ANS_SIZE} bytes")
+        print(f"Read {len(result)} bytes from result memory")
         begin_data = 0
         end_data = rim_module.HEADER_SIZE
         header = result[begin_data:end_data].decode()
@@ -97,8 +105,8 @@ class rim_module:
         assert header == 'D10:'
         assert my_chk_sum == chck_sum
         assert end_data == '[]'
-        print(f'Processing time={processing_time/100}us')
-        print(f'Data counter={data_counter}')
+        summary = fft_stats(processing_time/100, data_counter)
+        self.summary.insert(bank, summary)
         return data
     
     def read_data_memory(self, bank=0):
@@ -106,6 +114,14 @@ class rim_module:
         self.ser.write(command.encode('ascii'))
         result = bytearray(self.ser.read(rim_module.ST_ANS_SIZE))
         return result[4:rim_module.MEM_SIZE+4]
+    
+    def print_summary(self):
+        print('-----------------------------------------------------')
+        print('| FFT index | Processing time [us] | Data count [B] |')
+        print('-----------------------------------------------------')
+        for i in range(4):
+            print(f'|     {i}     |          {self.summary[i].processing_time}      |     {4*self.summary[i].data_size}      |')
+        print('-----------------------------------------------------')
     
     def _get_chk_sum(self, data):
         chk_sum = 0

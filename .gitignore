@@ -1,2 +1,5 @@
 fft_test
 fft_uart
+*.coe
+*.svg
+*.pyc

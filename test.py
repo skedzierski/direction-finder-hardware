@@ -29,13 +29,6 @@ signals = [S, S1, S2, S3]
 fpga = rimlib.rim_module("COM10")
 for index, s in enumerate(signals):
 
-    print('Plotting signal')
-    plt.figure()
-    plt.plot(t, s,'b')
-    plt.title(f'Signal S{index}')
-    plt.ylim(-2, 2)
-    plt.grid()
-
     print('Computing fft on PC')
     # Applying FFT
     fft_result = np.fft.fft(s)
@@ -45,9 +38,10 @@ for index, s in enumerate(signals):
     # Plotting the spectrum
     plt.figure()
     plt.plot(freq, np.abs(fft_result))
-    plt.title(f'FFT of S{index}')
-    plt.xlabel('Frequency (Hz)')
-    plt.ylabel('Amplitude')
+    plt.title(f'FFT sygnału S{index}')
+    plt.xlabel('Częstotliwość [Hz]')
+    plt.ylabel('Amplituda')
+    plt.savefig(f'pc_fft{index}.svg', format='svg')
 
     print('Inserting imaginary part to signal')
     for i in range(0, 2*len(s), 2):
@@ -56,17 +50,7 @@ for index, s in enumerate(signals):
     print('Converting to fixed point')
     fixed_signal = fi(s)
     fixed_signal = np.array([sample.int[0] for sample in fixed_signal], dtype=np.int16).tobytes()
-    print(len(fixed_signal))
-
-    with open(f'samples{index}.coe', 'w') as f:
-        f.write('memory_initialization_radix=10;\nmemory_initialization_vector=\n')
-        for i in range(0, len(fixed_signal), 4):
-            f.write(f'{(fixed_signal[i] << 24) | (fixed_signal[i+1] << 16) | (fixed_signal[i+2] << 8) | (fixed_signal[i+3])},')
-            f.write('\n')
-        
-    status = fpga.read_status(index)
-    print(status.get_raw_status())
-    print(f'Sending {len(fixed_signal)} bytes to FPGA')
+    print(f'Sending {len(fixed_signal)} bytes to data memory on FPGA')
     fpga.send_data(fixed_signal, index)     
 print('Starting fft computation')
 time.sleep(0.001)
@@ -77,7 +61,6 @@ for i in range(len(signals)):
 
     while not is_proc_finished:
         status = fpga.read_status(i)
-        print(status)
         is_proc_finished = status.proc_finished
 
     print('Reading result from FPGA')
@@ -98,8 +81,10 @@ for i in range(len(signals)):
     # Plotting the spectrum
     plt.figure()
     plt.plot(freq, np.abs(hw_fft_result))
-    plt.title(f'FFT of S{i} from FPGA')
-    plt.xlabel('Frequency (Hz)')
-    plt.ylabel('Amplitude')
+    plt.title(f'FFT sygnału S{i} z FPGA')
+    plt.xlabel('Częstotliwość [Hz]')
+    plt.ylabel('Amplituda')
+    plt.savefig(f'fpga_fft{i}.svg', format='svg')
 
-plt.show()
+
+fpga.print_summary()
