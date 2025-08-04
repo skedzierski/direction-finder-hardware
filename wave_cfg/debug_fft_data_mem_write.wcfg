@@ -1,0 +1,384 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<wave_config>
+   <wave_state>
+   </wave_state>
+   <db_ref_list>
+      <db_ref path="fft_top_tb_behav.wdb" id="1">
+         <top_modules>
+            <top_module name="fft_top_tb" />
+            <top_module name="rim" />
+         </top_modules>
+      </db_ref>
+   </db_ref_list>
+   <zoom_setting>
+      <ZoomStartTime time="0.000 ns"></ZoomStartTime>
+      <ZoomEndTime time="71.801 ns"></ZoomEndTime>
+      <Cursor1Time time="455,170.000 ns"></Cursor1Time>
+   </zoom_setting>
+   <column_width_setting>
+      <NameColumnWidth column_width="168"></NameColumnWidth>
+      <ValueColumnWidth column_width="90"></ValueColumnWidth>
+   </column_width_setting>
+   <WVObjectSize size="85" />
+   <wvobject fp_name="/fft_top_tb/s_clk" type="logic">
+      <obj_property name="ElementShortName">s_clk</obj_property>
+      <obj_property name="ObjectShortName">s_clk</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/s_rst" type="logic">
+      <obj_property name="ElementShortName">s_rst</obj_property>
+      <obj_property name="ObjectShortName">s_rst</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/s_trg" type="logic">
+      <obj_property name="ElementShortName">s_trg</obj_property>
+      <obj_property name="ObjectShortName">s_trg</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/rxd" type="logic">
+      <obj_property name="ElementShortName">rxd</obj_property>
+      <obj_property name="ObjectShortName">rxd</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/txd" type="logic">
+      <obj_property name="ElementShortName">txd</obj_property>
+      <obj_property name="ObjectShortName">txd</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/PERIOD" type="other">
+      <obj_property name="ElementShortName">PERIOD</obj_property>
+      <obj_property name="ObjectShortName">PERIOD</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/FFT_RFD" type="array">
+      <obj_property name="ElementShortName">FFT_RFD[0:3]</obj_property>
+      <obj_property name="ObjectShortName">FFT_RFD[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/FFT_DIN" type="array">
+      <obj_property name="ElementShortName">FFT_DIN[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">FFT_DIN[0:3][31:0]</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/FFT_DOUT" type="array">
+      <obj_property name="ElementShortName">FFT_DOUT[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">FFT_DOUT[0:3][31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/START_PROC" type="array">
+      <obj_property name="ElementShortName">START_PROC[0:3]</obj_property>
+      <obj_property name="ObjectShortName">START_PROC[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/PROC_WORKING" type="array">
+      <obj_property name="ElementShortName">PROC_WORKING[0:3]</obj_property>
+      <obj_property name="ObjectShortName">PROC_WORKING[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/SRC_DATA" type="array">
+      <obj_property name="ElementShortName">SRC_DATA[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">SRC_DATA[0:3][31:0]</obj_property>
+      <wvobject fp_name="/fft_top_tb/dut/SRC_DATA[0]" type="array">
+         <obj_property name="ElementShortName">[0][31:0]</obj_property>
+         <obj_property name="ObjectShortName">[0][31:0]</obj_property>
+         <obj_property name="isExpanded"></obj_property>
+      </wvobject>
+      <wvobject fp_name="/fft_top_tb/dut/SRC_DATA[1]" type="array">
+         <obj_property name="ElementShortName">[1][31:0]</obj_property>
+         <obj_property name="ObjectShortName">[1][31:0]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/fft_top_tb/dut/SRC_DATA[2]" type="array">
+         <obj_property name="ElementShortName">[2][31:0]</obj_property>
+         <obj_property name="ObjectShortName">[2][31:0]</obj_property>
+      </wvobject>
+      <wvobject fp_name="/fft_top_tb/dut/SRC_DATA[3]" type="array">
+         <obj_property name="ElementShortName">[3][31:0]</obj_property>
+         <obj_property name="ObjectShortName">[3][31:0]</obj_property>
+      </wvobject>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/SRC_RD" type="array">
+      <obj_property name="ElementShortName">SRC_RD[0:3]</obj_property>
+      <obj_property name="ObjectShortName">SRC_RD[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/RESULT_DATA" type="array">
+      <obj_property name="ElementShortName">RESULT_DATA[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">RESULT_DATA[0:3][31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/RESULT_WR" type="array">
+      <obj_property name="ElementShortName">RESULT_WR[0:3]</obj_property>
+      <obj_property name="ObjectShortName">RESULT_WR[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/RST" type="logic">
+      <obj_property name="ElementShortName">RST</obj_property>
+      <obj_property name="ObjectShortName">RST</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/TXD2" type="logic">
+      <obj_property name="ElementShortName">TXD2</obj_property>
+      <obj_property name="ObjectShortName">TXD2</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/stan_alg" type="array">
+      <obj_property name="ElementShortName">stan_alg[0:3]</obj_property>
+      <obj_property name="ObjectShortName">stan_alg[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/cnt_data" type="array">
+      <obj_property name="ElementShortName">cnt_data[0:3]</obj_property>
+      <obj_property name="ObjectShortName">cnt_data[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/FFTS_NUM" type="other">
+      <obj_property name="ElementShortName">FFTS_NUM</obj_property>
+      <obj_property name="ObjectShortName">FFTS_NUM</obj_property>
+   </wvobject>
+   <wvobject type="divider" fp_name="divider88">
+      <obj_property name="label">RIM</obj_property>
+      <obj_property name="DisplayName">label</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/START_PROC" type="array">
+      <obj_property name="ElementShortName">START_PROC[0:3]</obj_property>
+      <obj_property name="ObjectShortName">START_PROC[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/PROC_WORKING" type="array">
+      <obj_property name="ElementShortName">PROC_WORKING[0:3]</obj_property>
+      <obj_property name="ObjectShortName">PROC_WORKING[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/DOUT_DATA" type="array">
+      <obj_property name="ElementShortName">DOUT_DATA[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">DOUT_DATA[0:3][31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/RD_DATA" type="array">
+      <obj_property name="ElementShortName">RD_DATA[0:3]</obj_property>
+      <obj_property name="ObjectShortName">RD_DATA[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/DIN_RESULT" type="array">
+      <obj_property name="ElementShortName">DIN_RESULT[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">DIN_RESULT[0:3][31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/WR_RESULT" type="array">
+      <obj_property name="ElementShortName">WR_RESULT[0:3]</obj_property>
+      <obj_property name="ObjectShortName">WR_RESULT[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/LED_BLINK" type="logic">
+      <obj_property name="ElementShortName">LED_BLINK</obj_property>
+      <obj_property name="ObjectShortName">LED_BLINK</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/LED_MOVE" type="array">
+      <obj_property name="ElementShortName">LED_MOVE[7:0]</obj_property>
+      <obj_property name="ObjectShortName">LED_MOVE[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/data_ready" type="logic">
+      <obj_property name="ElementShortName">data_ready</obj_property>
+      <obj_property name="ObjectShortName">data_ready</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/wrn" type="logic">
+      <obj_property name="ElementShortName">wrn</obj_property>
+      <obj_property name="ObjectShortName">wrn</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/rdn" type="logic">
+      <obj_property name="ElementShortName">rdn</obj_property>
+      <obj_property name="ObjectShortName">rdn</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/busy" type="logic">
+      <obj_property name="ElementShortName">busy</obj_property>
+      <obj_property name="ObjectShortName">busy</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/wr_gated" type="array">
+      <obj_property name="ElementShortName">wr_gated[0:3]</obj_property>
+      <obj_property name="ObjectShortName">wr_gated[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/data_tx" type="array">
+      <obj_property name="ElementShortName">data_tx[7:0]</obj_property>
+      <obj_property name="ObjectShortName">data_tx[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/data_rx" type="array">
+      <obj_property name="ElementShortName">data_rx[7:0]</obj_property>
+      <obj_property name="ObjectShortName">data_rx[7:0]</obj_property>
+      <obj_property name="Radix">ASCIIRADIX</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/prev_data_rx" type="array">
+      <obj_property name="ElementShortName">prev_data_rx[7:0]</obj_property>
+      <obj_property name="ObjectShortName">prev_data_rx[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/rd_ptr_data" type="array">
+      <obj_property name="ElementShortName">rd_ptr_data[0:3][11:0]</obj_property>
+      <obj_property name="ObjectShortName">rd_ptr_data[0:3][11:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_rd_data" type="logic">
+      <obj_property name="ElementShortName">selected_rd_data</obj_property>
+      <obj_property name="ObjectShortName">selected_rd_data</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/dout_data_ram" type="array">
+      <obj_property name="ElementShortName">dout_data_ram[0:3][7:0]</obj_property>
+      <obj_property name="ObjectShortName">dout_data_ram[0:3][7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/addr_rd" type="array">
+      <obj_property name="ElementShortName">addr_rd[0:3][13:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_rd[0:3][13:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/addr_8bit" type="array">
+      <obj_property name="ElementShortName">addr_8bit[0:3][13:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_8bit[0:3][13:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/wr_ptr" type="array">
+      <obj_property name="ElementShortName">wr_ptr[0:3][13:0]</obj_property>
+      <obj_property name="ObjectShortName">wr_ptr[0:3][13:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/WR_Data_RAM_8bit" type="array">
+      <obj_property name="ElementShortName">WR_Data_RAM_8bit[0:3]</obj_property>
+      <obj_property name="ObjectShortName">WR_Data_RAM_8bit[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/WR_Data_RAM_8bit_v" type="array">
+      <obj_property name="ElementShortName">WR_Data_RAM_8bit_v[0:3][0:0]</obj_property>
+      <obj_property name="ObjectShortName">WR_Data_RAM_8bit_v[0:3][0:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/addr_result_wr" type="array">
+      <obj_property name="ElementShortName">addr_result_wr[0:3][11:0]</obj_property>
+      <obj_property name="ObjectShortName">addr_result_wr[0:3][11:0]</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/wr_result_ram2" type="array">
+      <obj_property name="ElementShortName">wr_result_ram2[0:3][0:0]</obj_property>
+      <obj_property name="ObjectShortName">wr_result_ram2[0:3][0:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/dout_result_ram" type="array">
+      <obj_property name="ElementShortName">dout_result_ram[0:3][7:0]</obj_property>
+      <obj_property name="ObjectShortName">dout_result_ram[0:3][7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/WR_Result_RAM_8bit" type="array">
+      <obj_property name="ElementShortName">WR_Result_RAM_8bit[0:3]</obj_property>
+      <obj_property name="ObjectShortName">WR_Result_RAM_8bit[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/WR_Result_RAM_8bit_v" type="array">
+      <obj_property name="ElementShortName">WR_Result_RAM_8bit_v[0:3][0:0]</obj_property>
+      <obj_property name="ObjectShortName">WR_Result_RAM_8bit_v[0:3][0:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/stan" type="other">
+      <obj_property name="ElementShortName">stan</obj_property>
+      <obj_property name="ObjectShortName">stan</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/stan_rx" type="other">
+      <obj_property name="ElementShortName">stan_rx</obj_property>
+      <obj_property name="ObjectShortName">stan_rx</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/DMA_START" type="logic">
+      <obj_property name="ElementShortName">DMA_START</obj_property>
+      <obj_property name="ObjectShortName">DMA_START</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/RESET_CCNT" type="array">
+      <obj_property name="ElementShortName">RESET_CCNT[0:3]</obj_property>
+      <obj_property name="ObjectShortName">RESET_CCNT[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/working" type="array">
+      <obj_property name="ElementShortName">working[0:3]</obj_property>
+      <obj_property name="ObjectShortName">working[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/ccnt" type="array">
+      <obj_property name="ElementShortName">ccnt[0:3][31:0]</obj_property>
+      <obj_property name="ObjectShortName">ccnt[0:3][31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/dcnt" type="array">
+      <obj_property name="ElementShortName">dcnt[0:3][15:0]</obj_property>
+      <obj_property name="ObjectShortName">dcnt[0:3][15:0]</obj_property>
+      <obj_property name="isExpanded"></obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/dcnt_ovf" type="array">
+      <obj_property name="ElementShortName">dcnt_ovf[0:3]</obj_property>
+      <obj_property name="ObjectShortName">dcnt_ovf[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/cksum" type="array">
+      <obj_property name="ElementShortName">cksum[15:0]</obj_property>
+      <obj_property name="ObjectShortName">cksum[15:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/rxwdt" type="array">
+      <obj_property name="ElementShortName">rxwdt[23:0]</obj_property>
+      <obj_property name="ObjectShortName">rxwdt[23:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/RESET_RX_STAN" type="logic">
+      <obj_property name="ElementShortName">RESET_RX_STAN</obj_property>
+      <obj_property name="ObjectShortName">RESET_RX_STAN</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/odczyt_mem" type="logic">
+      <obj_property name="ElementShortName">odczyt_mem</obj_property>
+      <obj_property name="ObjectShortName">odczyt_mem</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/odczyt_mem_danych" type="logic">
+      <obj_property name="ElementShortName">odczyt_mem_danych</obj_property>
+      <obj_property name="ObjectShortName">odczyt_mem_danych</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/STATUS_REGISTER" type="array">
+      <obj_property name="ElementShortName">STATUS_REGISTER[0:3][7:0]</obj_property>
+      <obj_property name="ObjectShortName">STATUS_REGISTER[0:3][7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/START_PROC0" type="array">
+      <obj_property name="ElementShortName">START_PROC0[0:3]</obj_property>
+      <obj_property name="ObjectShortName">START_PROC0[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/processing_start" type="array">
+      <obj_property name="ElementShortName">processing_start[0:3]</obj_property>
+      <obj_property name="ObjectShortName">processing_start[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/PROC_WORKING_REG" type="array">
+      <obj_property name="ElementShortName">PROC_WORKING_REG[0:3]</obj_property>
+      <obj_property name="ObjectShortName">PROC_WORKING_REG[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/PROC_FINISHED" type="array">
+      <obj_property name="ElementShortName">PROC_FINISHED[0:3]</obj_property>
+      <obj_property name="ObjectShortName">PROC_FINISHED[0:3]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/mem_bank_select" type="other">
+      <obj_property name="ElementShortName">mem_bank_select</obj_property>
+      <obj_property name="ObjectShortName">mem_bank_select</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_addr_rd" type="array">
+      <obj_property name="ElementShortName">selected_addr_rd[13:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_addr_rd[13:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_dout_data_ram" type="array">
+      <obj_property name="ElementShortName">selected_dout_data_ram[7:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_dout_data_ram[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_dout_result_ram" type="array">
+      <obj_property name="ElementShortName">selected_dout_result_ram[7:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_dout_result_ram[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_wr_ptr" type="array">
+      <obj_property name="ElementShortName">selected_wr_ptr[13:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_wr_ptr[13:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_WR_Data_RAM_8bit" type="logic">
+      <obj_property name="ElementShortName">selected_WR_Data_RAM_8bit</obj_property>
+      <obj_property name="ObjectShortName">selected_WR_Data_RAM_8bit</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_WR_Result_RAM_8bit" type="logic">
+      <obj_property name="ElementShortName">selected_WR_Result_RAM_8bit</obj_property>
+      <obj_property name="ObjectShortName">selected_WR_Result_RAM_8bit</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_dcnt" type="array">
+      <obj_property name="ElementShortName">selected_dcnt[15:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_dcnt[15:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_ccnt" type="array">
+      <obj_property name="ElementShortName">selected_ccnt[31:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_ccnt[31:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_rd_ptr_data" type="array">
+      <obj_property name="ElementShortName">selected_rd_ptr_data[11:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_rd_ptr_data[11:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/selected_STATUS_REGISTER" type="array">
+      <obj_property name="ElementShortName">selected_STATUS_REGISTER[7:0]</obj_property>
+      <obj_property name="ObjectShortName">selected_STATUS_REGISTER[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/cntdiv1" type="other">
+      <obj_property name="ElementShortName">cntdiv1</obj_property>
+      <obj_property name="ObjectShortName">cntdiv1</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/led_miga" type="logic">
+      <obj_property name="ElementShortName">led_miga</obj_property>
+      <obj_property name="ObjectShortName">led_miga</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/led_idzie" type="array">
+      <obj_property name="ElementShortName">led_idzie[7:0]</obj_property>
+      <obj_property name="ObjectShortName">led_idzie[7:0]</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/FFTS_NUM" type="other">
+      <obj_property name="ElementShortName">FFTS_NUM</obj_property>
+      <obj_property name="ObjectShortName">FFTS_NUM</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/IS_SIM" type="other">
+      <obj_property name="ElementShortName">IS_SIM</obj_property>
+      <obj_property name="ObjectShortName">IS_SIM</obj_property>
+   </wvobject>
+   <wvobject fp_name="/fft_top_tb/dut/rim1/DIV_RATE" type="other">
+      <obj_property name="ElementShortName">DIV_RATE</obj_property>
+      <obj_property name="ObjectShortName">DIV_RATE</obj_property>
+   </wvobject>
+</wave_config>
