@@ -44,8 +44,7 @@ entity fft_top is
            led4 : out  STD_LOGIC;
            led5 : out  STD_LOGIC;
            led6 : out  STD_LOGIC;
-           led7 : out  STD_LOGIC;
-           led : out  STD_LOGIC_VECTOR(15 downto 8)
+           led7 : out  STD_LOGIC
 		);
 end fft_top;
 
@@ -206,7 +205,7 @@ rim1 : rimlab01 PORT MAP(
 	
 	DIN_RESULT=>RESULT_DATA,
 	WR_RESULT =>RESULT_WR,
-	LED_BLINK => led(15)
+	LED_BLINK => led7
 	); 
 
 --------------------------------------------------------------------------------
@@ -277,7 +276,5 @@ led3 <= result_wr(0);
 led4 <= rst;
 led5 <= not rxd;
 led6 <= not txd2;
-led7 <= sw0 or sw1 or sw2 or sw3 or sw4 or btnl or btnr or btnu or btnd;
-led(14 downto 8) <= (others => '0');
 
 end ar1;
