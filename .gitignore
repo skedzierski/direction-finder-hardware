@@ -3,3 +3,10 @@ fft_uart
 *.coe
 *.svg
 *.pyc
+.Xil
+df_software_workspace
+direction_finder
+venv
+*.jou
+*.log
+*.str

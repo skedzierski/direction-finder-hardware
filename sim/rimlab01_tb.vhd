@@ -14,7 +14,7 @@ constant PERIOD : time := 10 ns;
 signal clk, rst : std_logic := '0';
 signal rxd, txd : std_logic;
 
-signal s_START_PROC : STD_LOGIC;  -- sygna� wyzwalaj�cy algorytm
+signal s_START_PROC : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);  -- sygna� wyzwalaj�cy algorytm
 signal s_PROC_WORKING : STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- flaga sygnalizuj�ca dzia�anie algorytmu
 
 signal s_DOUT_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
@@ -62,7 +62,7 @@ end process ; -- gen_clk
 
 sender: entity work.uart_sender
 port map(
-    file_path => "D:\\mgr\\send_data.txt",
+    file_path => "/home/szymon/projects/mgr/send_data.txt",
     txd => txd,
     trg => s_trg
 );

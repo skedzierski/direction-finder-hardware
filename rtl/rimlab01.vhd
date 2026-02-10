@@ -42,7 +42,7 @@ use work.rim.all;
 entity rimlab01 is
 	generic(
 		FFTS_NUM : natural := 4;
-		IS_SIM : boolean := false
+		IS_SIM : boolean := true
 	);
     Port ( 
            -- Komunikacja ze �wiatem zewn�trznym	
@@ -492,6 +492,8 @@ if RST='1' then
 	selected_wr_ptr <= (OTHERS => '0');
 	prev_data_rx <= (others => '0');
 	mem_bank_select <= 0;
+	odczyt_mem <= '0';
+	odczyt_mem_danych <= '0';
 	
 elsif rising_edge(clk) then
 	
@@ -538,7 +540,10 @@ elsif rising_edge(clk) then
 
 	elsif stan_rx=CCNT1 then  -- odebrano komend� :ST
 		if rdn='1' and data_ready='1'	then
-			if data_rx=X"0D" then odczyt_mem<='1'; odczyt_mem_danych<='0'; DMA_START<='1';-- <CR>
+			if data_rx=X"0D" then -- <CR> 
+				odczyt_mem<='1'; 
+				odczyt_mem_danych<='0'; 
+				DMA_START<='1';
 			end if;
 			stan_RX <= IDLE;
 		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	

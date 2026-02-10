@@ -41,13 +41,12 @@ port map(
     led4 => open,
     led5 => open,
     led6 => open,
-    led7 => open,
-    led => open
+    led7 => open
 );
 
 sender: entity work.uart_sender
 port map(
-    file_path => "D:\\mgr\\uart_input.txt",
+    file_path => "/home/szymon/projects/mgr/uart_input.txt",
     txd => txd,
     trg => s_trg
 );
