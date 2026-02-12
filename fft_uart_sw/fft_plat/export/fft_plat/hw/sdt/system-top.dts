@@ -10,22 +10,22 @@
 	axi_bram_ctrl_0_memory: memory@40000000 {
 		compatible = "xlnx,axi-bram-ctrl-4.1";
 		device_type = "memory";
-		reg = <0x40000000 0x2000>;
+		reg = <0x40000000 0x4000>;
 	};
 	axi_bram_ctrl_1_memory: memory@42000000 {
 		compatible = "xlnx,axi-bram-ctrl-4.1";
 		device_type = "memory";
-		reg = <0x42000000 0x2000>;
+		reg = <0x42000000 0x4000>;
 	};
 	axi_bram_ctrl_2_memory: memory@44000000 {
 		compatible = "xlnx,axi-bram-ctrl-4.1";
 		device_type = "memory";
-		reg = <0x44000000 0x2000>;
+		reg = <0x44000000 0x4000>;
 	};
 	axi_bram_ctrl_3_memory: memory@46000000 {
 		compatible = "xlnx,axi-bram-ctrl-4.1";
 		device_type = "memory";
-		reg = <0x46000000 0x2000>;
+		reg = <0x46000000 0x4000>;
 	};
 	ps7_ddr_0_memory: memory@00100000 {
 		compatible = "xlnx,ps7-ddr-1.00.a";

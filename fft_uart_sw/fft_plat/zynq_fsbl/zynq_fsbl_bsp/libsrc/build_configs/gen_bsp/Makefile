@@ -165,214 +165,6 @@ depend:
 .PHONY : depend
 
 #=============================================================================
-# Target rules for targets named combined
-
-# Build rule for target.
-combined: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 combined
-.PHONY : combined
-
-# fast build rule for target.
-combined/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/CMakeFiles/combined.dir/build.make libsrc/CMakeFiles/combined.dir/build
-.PHONY : combined/fast
-
-#=============================================================================
-# Target rules for targets named coresightps_dcc
-
-# Build rule for target.
-coresightps_dcc: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 coresightps_dcc
-.PHONY : coresightps_dcc
-
-# fast build rule for target.
-coresightps_dcc/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/coresightps_dcc/src/CMakeFiles/coresightps_dcc.dir/build.make libsrc/coresightps_dcc/src/CMakeFiles/coresightps_dcc.dir/build
-.PHONY : coresightps_dcc/fast
-
-#=============================================================================
-# Target rules for targets named devcfg
-
-# Build rule for target.
-devcfg: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 devcfg
-.PHONY : devcfg
-
-# fast build rule for target.
-devcfg/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/devcfg/src/CMakeFiles/devcfg.dir/build.make libsrc/devcfg/src/CMakeFiles/devcfg.dir/build
-.PHONY : devcfg/fast
-
-#=============================================================================
-# Target rules for targets named dmaps
-
-# Build rule for target.
-dmaps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 dmaps
-.PHONY : dmaps
-
-# fast build rule for target.
-dmaps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/dmaps/src/CMakeFiles/dmaps.dir/build.make libsrc/dmaps/src/CMakeFiles/dmaps.dir/build
-.PHONY : dmaps/fast
-
-#=============================================================================
-# Target rules for targets named emacps
-
-# Build rule for target.
-emacps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 emacps
-.PHONY : emacps
-
-# fast build rule for target.
-emacps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/emacps/src/CMakeFiles/emacps.dir/build.make libsrc/emacps/src/CMakeFiles/emacps.dir/build
-.PHONY : emacps/fast
-
-#=============================================================================
-# Target rules for targets named gpiops
-
-# Build rule for target.
-gpiops: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 gpiops
-.PHONY : gpiops
-
-# fast build rule for target.
-gpiops/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/gpiops/src/CMakeFiles/gpiops.dir/build.make libsrc/gpiops/src/CMakeFiles/gpiops.dir/build
-.PHONY : gpiops/fast
-
-#=============================================================================
-# Target rules for targets named qspips
-
-# Build rule for target.
-qspips: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 qspips
-.PHONY : qspips
-
-# fast build rule for target.
-qspips/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/qspips/src/CMakeFiles/qspips.dir/build.make libsrc/qspips/src/CMakeFiles/qspips.dir/build
-.PHONY : qspips/fast
-
-#=============================================================================
-# Target rules for targets named scugic
-
-# Build rule for target.
-scugic: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 scugic
-.PHONY : scugic
-
-# fast build rule for target.
-scugic/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/scugic/src/CMakeFiles/scugic.dir/build.make libsrc/scugic/src/CMakeFiles/scugic.dir/build
-.PHONY : scugic/fast
-
-#=============================================================================
-# Target rules for targets named scutimer
-
-# Build rule for target.
-scutimer: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 scutimer
-.PHONY : scutimer
-
-# fast build rule for target.
-scutimer/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/scutimer/src/CMakeFiles/scutimer.dir/build.make libsrc/scutimer/src/CMakeFiles/scutimer.dir/build
-.PHONY : scutimer/fast
-
-#=============================================================================
-# Target rules for targets named scuwdt
-
-# Build rule for target.
-scuwdt: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 scuwdt
-.PHONY : scuwdt
-
-# fast build rule for target.
-scuwdt/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/scuwdt/src/CMakeFiles/scuwdt.dir/build.make libsrc/scuwdt/src/CMakeFiles/scuwdt.dir/build
-.PHONY : scuwdt/fast
-
-#=============================================================================
-# Target rules for targets named sdps
-
-# Build rule for target.
-sdps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 sdps
-.PHONY : sdps
-
-# fast build rule for target.
-sdps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/sdps/src/CMakeFiles/sdps.dir/build.make libsrc/sdps/src/CMakeFiles/sdps.dir/build
-.PHONY : sdps/fast
-
-#=============================================================================
-# Target rules for targets named ttcps
-
-# Build rule for target.
-ttcps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 ttcps
-.PHONY : ttcps
-
-# fast build rule for target.
-ttcps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/ttcps/src/CMakeFiles/ttcps.dir/build.make libsrc/ttcps/src/CMakeFiles/ttcps.dir/build
-.PHONY : ttcps/fast
-
-#=============================================================================
-# Target rules for targets named uartps
-
-# Build rule for target.
-uartps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 uartps
-.PHONY : uartps
-
-# fast build rule for target.
-uartps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/uartps/src/CMakeFiles/uartps.dir/build.make libsrc/uartps/src/CMakeFiles/uartps.dir/build
-.PHONY : uartps/fast
-
-#=============================================================================
-# Target rules for targets named usbps
-
-# Build rule for target.
-usbps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 usbps
-.PHONY : usbps
-
-# fast build rule for target.
-usbps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/usbps/src/CMakeFiles/usbps.dir/build.make libsrc/usbps/src/CMakeFiles/usbps.dir/build
-.PHONY : usbps/fast
-
-#=============================================================================
-# Target rules for targets named xadcps
-
-# Build rule for target.
-xadcps: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 xadcps
-.PHONY : xadcps
-
-# fast build rule for target.
-xadcps/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/xadcps/src/CMakeFiles/xadcps.dir/build.make libsrc/xadcps/src/CMakeFiles/xadcps.dir/build
-.PHONY : xadcps/fast
-
-#=============================================================================
-# Target rules for targets named xilstandalone
-
-# Build rule for target.
-xilstandalone: cmake_check_build_system
-	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 xilstandalone
-.PHONY : xilstandalone
-
-# fast build rule for target.
-xilstandalone/fast:
-	$(MAKE) $(MAKESILENT) -f libsrc/standalone/src/CMakeFiles/xilstandalone.dir/build.make libsrc/standalone/src/CMakeFiles/xilstandalone.dir/build
-.PHONY : xilstandalone/fast
-
-#=============================================================================
 # Target rules for targets named xiltimer
 
 # Build rule for target.
@@ -398,6 +190,19 @@ xilffs/fast:
 	$(MAKE) $(MAKESILENT) -f libsrc/xilffs/src/CMakeFiles/xilffs.dir/build.make libsrc/xilffs/src/CMakeFiles/xilffs.dir/build
 .PHONY : xilffs/fast
 
+#=============================================================================
+# Target rules for targets named xilstandalone
+
+# Build rule for target.
+xilstandalone: cmake_check_build_system
+	$(MAKE) $(MAKESILENT) -f CMakeFiles/Makefile2 xilstandalone
+.PHONY : xilstandalone
+
+# fast build rule for target.
+xilstandalone/fast:
+	$(MAKE) $(MAKESILENT) -f libsrc/standalone/src/CMakeFiles/xilstandalone.dir/build.make libsrc/standalone/src/CMakeFiles/xilstandalone.dir/build
+.PHONY : xilstandalone/fast
+
 # Help Target
 help:
 	@echo "The following are some of the valid targets for this Makefile:"
@@ -410,21 +215,6 @@ help:
 	@echo "... install/strip"
 	@echo "... list_install_components"
 	@echo "... rebuild_cache"
-	@echo "... combined"
-	@echo "... coresightps_dcc"
-	@echo "... devcfg"
-	@echo "... dmaps"
-	@echo "... emacps"
-	@echo "... gpiops"
-	@echo "... qspips"
-	@echo "... scugic"
-	@echo "... scutimer"
-	@echo "... scuwdt"
-	@echo "... sdps"
-	@echo "... ttcps"
-	@echo "... uartps"
-	@echo "... usbps"
-	@echo "... xadcps"
 	@echo "... xilffs"
 	@echo "... xilstandalone"
 	@echo "... xiltimer"

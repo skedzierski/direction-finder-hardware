@@ -1057,12 +1057,12 @@
                         xlnx,ecc-onoff-reset-value = <0x0>;
                         xlnx,ecc-type = <0x0>;
                         xlnx,rd-cmd-optimization = <0x0>;
-                        xlnx,memory-depth = <0x800>;
+                        xlnx,memory-depth = <0x1000>;
                         xlnx,use-ecc = <0x0>;
                         xlnx,rable = <0x0>;
                         xlnx,fault-inject = <0x0>;
                         xlnx,ip-name = "axi_bram_ctrl";
-                        reg = <0x40000000 0x2000>;
+                        reg = <0x40000000 0x4000>;
                         xlnx,bmg-instance = "EXTERNAL";
                         clocks = <&clkc 0xf>;
                         xlnx,s-axi-ctrl-addr-width = <0x20>;
@@ -1075,12 +1075,12 @@
                         xlnx,edk-iptype = "PERIPHERAL";
                         status = "okay";
                         clock-names = "s_axi_aclk";
-                        xlnx,bram-addr-width = <0xb>;
+                        xlnx,bram-addr-width = <0xc>;
                         xlnx,bram-inst-mode = "EXTERNAL";
                         xlnx,data-width = <0x20>;
                         xlnx,s-axi-ctrl-data-width = <0x20>;
                         xlnx,s-axi-id-width = <0x1>;
-                        xlnx,mem-depth = <0x800>;
+                        xlnx,mem-depth = <0x1000>;
                         xlnx,name = "axi_bram_ctrl_0";
                         phandle = <0x4b>;
                 };
@@ -1092,12 +1092,12 @@
                         xlnx,ecc-onoff-reset-value = <0x0>;
                         xlnx,ecc-type = <0x0>;
                         xlnx,rd-cmd-optimization = <0x0>;
-                        xlnx,memory-depth = <0x800>;
+                        xlnx,memory-depth = <0x1000>;
                         xlnx,use-ecc = <0x0>;
                         xlnx,rable = <0x0>;
                         xlnx,fault-inject = <0x0>;
                         xlnx,ip-name = "axi_bram_ctrl";
-                        reg = <0x42000000 0x2000>;
+                        reg = <0x42000000 0x4000>;
                         xlnx,bmg-instance = "EXTERNAL";
                         clocks = <&clkc 0xf>;
                         xlnx,s-axi-ctrl-addr-width = <0x20>;
@@ -1110,12 +1110,12 @@
                         xlnx,edk-iptype = "PERIPHERAL";
                         status = "okay";
                         clock-names = "s_axi_aclk";
-                        xlnx,bram-addr-width = <0xb>;
+                        xlnx,bram-addr-width = <0xc>;
                         xlnx,bram-inst-mode = "EXTERNAL";
                         xlnx,data-width = <0x20>;
                         xlnx,s-axi-ctrl-data-width = <0x20>;
                         xlnx,s-axi-id-width = <0x1>;
-                        xlnx,mem-depth = <0x800>;
+                        xlnx,mem-depth = <0x1000>;
                         xlnx,name = "axi_bram_ctrl_1";
                         phandle = <0x4c>;
                 };
@@ -1127,12 +1127,12 @@
                         xlnx,ecc-onoff-reset-value = <0x0>;
                         xlnx,ecc-type = <0x0>;
                         xlnx,rd-cmd-optimization = <0x0>;
-                        xlnx,memory-depth = <0x800>;
+                        xlnx,memory-depth = <0x1000>;
                         xlnx,use-ecc = <0x0>;
                         xlnx,rable = <0x0>;
                         xlnx,fault-inject = <0x0>;
                         xlnx,ip-name = "axi_bram_ctrl";
-                        reg = <0x44000000 0x2000>;
+                        reg = <0x44000000 0x4000>;
                         xlnx,bmg-instance = "EXTERNAL";
                         clocks = <&clkc 0xf>;
                         xlnx,s-axi-ctrl-addr-width = <0x20>;
@@ -1145,12 +1145,12 @@
                         xlnx,edk-iptype = "PERIPHERAL";
                         status = "okay";
                         clock-names = "s_axi_aclk";
-                        xlnx,bram-addr-width = <0xb>;
+                        xlnx,bram-addr-width = <0xc>;
                         xlnx,bram-inst-mode = "EXTERNAL";
                         xlnx,data-width = <0x20>;
                         xlnx,s-axi-ctrl-data-width = <0x20>;
                         xlnx,s-axi-id-width = <0x1>;
-                        xlnx,mem-depth = <0x800>;
+                        xlnx,mem-depth = <0x1000>;
                         xlnx,name = "axi_bram_ctrl_2";
                         phandle = <0x4d>;
                 };
@@ -1162,12 +1162,12 @@
                         xlnx,ecc-onoff-reset-value = <0x0>;
                         xlnx,ecc-type = <0x0>;
                         xlnx,rd-cmd-optimization = <0x0>;
-                        xlnx,memory-depth = <0x800>;
+                        xlnx,memory-depth = <0x1000>;
                         xlnx,use-ecc = <0x0>;
                         xlnx,rable = <0x0>;
                         xlnx,fault-inject = <0x0>;
                         xlnx,ip-name = "axi_bram_ctrl";
-                        reg = <0x46000000 0x2000>;
+                        reg = <0x46000000 0x4000>;
                         xlnx,bmg-instance = "EXTERNAL";
                         clocks = <&clkc 0xf>;
                         xlnx,s-axi-ctrl-addr-width = <0x20>;
@@ -1180,12 +1180,12 @@
                         xlnx,edk-iptype = "PERIPHERAL";
                         status = "okay";
                         clock-names = "s_axi_aclk";
-                        xlnx,bram-addr-width = <0xb>;
+                        xlnx,bram-addr-width = <0xc>;
                         xlnx,bram-inst-mode = "EXTERNAL";
                         xlnx,data-width = <0x20>;
                         xlnx,s-axi-ctrl-data-width = <0x20>;
                         xlnx,s-axi-id-width = <0x1>;
-                        xlnx,mem-depth = <0x800>;
+                        xlnx,mem-depth = <0x1000>;
                         xlnx,name = "axi_bram_ctrl_3";
                         phandle = <0x4e>;
                 };
@@ -1194,28 +1194,28 @@
         axi_bram_ctrl_0_memory: memory@40000000 {
                 compatible = "xlnx,axi-bram-ctrl-4.1";
                 device_type = "memory";
-                reg = <0x40000000 0x2000>;
+                reg = <0x40000000 0x4000>;
                 phandle = <0x4f>;
         };
 
         axi_bram_ctrl_1_memory: memory@42000000 {
                 compatible = "xlnx,axi-bram-ctrl-4.1";
                 device_type = "memory";
-                reg = <0x42000000 0x2000>;
+                reg = <0x42000000 0x4000>;
                 phandle = <0x50>;
         };
 
         axi_bram_ctrl_2_memory: memory@44000000 {
                 compatible = "xlnx,axi-bram-ctrl-4.1";
                 device_type = "memory";
-                reg = <0x44000000 0x2000>;
+                reg = <0x44000000 0x4000>;
                 phandle = <0x51>;
         };
 
         axi_bram_ctrl_3_memory: memory@46000000 {
                 compatible = "xlnx,axi-bram-ctrl-4.1";
                 device_type = "memory";
-                reg = <0x46000000 0x2000>;
+                reg = <0x46000000 0x4000>;
                 phandle = <0x52>;
         };
 
