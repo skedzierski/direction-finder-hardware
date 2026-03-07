@@ -22,6 +22,8 @@ use ieee.std_logic_1164.all;
 package rim is
 	--constant FFTS_NUM := 4;
 	type std_logic_2d_vector is array (natural range <>) of std_logic_vector;
+	type std_logic_32bit_vector is array (natural range <>) of std_logic_vector(31 downto 0);
+
 end package rim;
 	
 library ieee;
@@ -55,11 +57,37 @@ entity rimlab01 is
 			  START_PROC : out  STD_LOGIC_VECTOR(0 to FFTS_NUM-1);  -- sygna� wyzwalaj�cy algorytm
 			  PROC_WORKING : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- flaga sygnalizuj�ca dzia�anie algorytmu
 
-			  DOUT_DATA : out STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
+			  DOUT_DATA : out STD_LOGIC_32bit_VECTOR (0 to FFTS_NUM-1); -- 32-bitowe dane wej�ciowe dla algorytmu
 			  RD_DATA : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
-			  WR_RESULT : in  STD_LOGIC_VECTOR (0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik z din_result			  
+			  DIN_RESULT : in  STD_LOGIC_32bit_VECTOR (0 to FFTS_NUM-1); -- 32-bitowy wynik przys�any z algorytmu
+			  WR_RESULT : in  STD_LOGIC_VECTOR (0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik z din_result
+			  
+			  -- Komunikacja z CPU
+			  bram0_we: in std_logic_vector(0 downto 0);
+			  bram0_addr: in std_logic_vector(11 downto 0);
+			  bram0_din: in std_logic_vector(31 downto 0);
+			  bram0_dout: out std_logic_vector(31 downto 0);
+
+			  bram1_we: in std_logic_vector(0 downto 0);
+			  bram1_addr: in std_logic_vector(11 downto 0);
+			  bram1_din: in std_logic_vector(31 downto 0);
+			  bram1_dout: out std_logic_vector(31 downto 0);
+
+			  bram2_we: in std_logic_vector(0 downto 0);
+			  bram2_addr: in std_logic_vector(11 downto 0);
+			  bram2_din: in std_logic_vector(31 downto 0);
+			  bram2_dout: out std_logic_vector(31 downto 0);
+
+			  bram3_we: in std_logic_vector(0 downto 0);
+			  bram3_addr: in std_logic_vector(11 downto 0);
+			  bram3_din: in std_logic_vector(31 downto 0);
+			  bram3_dout: out std_logic_vector(31 downto 0);
+
+			  fft0_status: out std_logic_vector(7 downto 0);
+			  fft1_status: out std_logic_vector(7 downto 0);
+			  fft2_status: out std_logic_vector(7 downto 0);
+			  fft3_status: out std_logic_vector(7 downto 0);
 			  
 			  -- Testowe wyj�cia do sterowania LED
 			  LED_BLINK : out STD_LOGIC;
@@ -103,6 +131,23 @@ COMPONENT fft_ram
   );
 END COMPONENT;
 
+COMPONENT fft_result_ram
+  PORT (
+    clka : IN STD_LOGIC;
+    ena : IN STD_LOGIC;
+    wea : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
+    addra : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
+    dina : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
+    douta : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    clkb : IN STD_LOGIC;
+    enb : IN STD_LOGIC;
+    web : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
+    addrb : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
+    dinb : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
+    doutb : OUT STD_LOGIC_VECTOR(31 DOWNTO 0)
+  );
+END COMPONENT;
+
 
 signal data_ready, wrn, rdn, busy: std_logic;
 signal wr_gated: std_logic_vector(0 to FFTS_NUM-1);
@@ -126,13 +171,12 @@ signal WR_Data_RAM_8bit_v : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 signal addr_result_wr : std_logic_2d_vector(0 to FFTS_NUM-1)(11 downto 0);
 signal wr_result_ram2 : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 
--- Port B: 8-bitowy odczyt/zapis
-signal dout_result_ram  : std_logic_2d_vector(0 to FFTS_NUM-1)(7 downto 0);
+-- Port B: 32-bitowy odczyt/zapis
+signal dout_result_ram  : std_logic_2d_vector(0 to FFTS_NUM-1)(31 downto 0);
+signal din_result_ram   : std_logic_2d_vector(0 to FFTS_NUM-1)(31 downto 0);
+signal addr_result_rd    : std_logic_2d_vector(0 to FFTS_NUM-1)(11 downto 0);
 signal WR_Result_RAM_8bit : std_logic_vector(0 to FFTS_NUM-1);
-signal WR_Result_RAM_8bit_v : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
-
-
-
+signal WR_Result_RAM_32bit_v : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 
 type typy_stanow is (IDLE, HDR1, HDR2, HDR3, HDR4, RDMEM, SENDMEM, CCNT1, CCNT2, CCNT3, CCNT4, DCNT1, DCNT2, GET_ARG, SENDSUM1, SENDSUM2, END1, END2); 
 signal stan,stan_rx: typy_stanow; 
@@ -248,7 +292,7 @@ WR_Data_RAM_8bit_v(ii) <= (others => WR_Data_RAM_8bit(ii));
 ------------------------------------------------------------------------------
 -- Blok pami�ci 4k x 32 na WYNIKI wpisane z zewn�trznego algorytmu
 ------------------------------------------------------------------------------
-mem_result : fft_ram
+mem_result : fft_result_ram
    PORT MAP (
 	-- Port A : zapis 32-bitowy z zewn�trznego algorytmu
 	 clka => CLK,
@@ -258,16 +302,14 @@ mem_result : fft_ram
 	 dina => din_result(ii),
 	 douta => open,
 
-		-- Port B : 8-bitowy odczyt ca�ej pami�ci przez RS-232 lub testowy zapis z RS-232
+	-- Port B : 32-bitowy odczyt ca�ej pami�ci przez CPU lub testowy zapis z CPU
 	 clkb => CLK,
 	 enb => '1',
-	 web => WR_Result_RAM_8bit_v(ii),
-	 addrb => addr_8bit(ii),
-	 dinb => data_rx,
+	 web => WR_Result_RAM_32bit_v(ii),
+	 addrb => addr_result_rd(ii),
+	 dinb => din_result_ram(ii),
 	 doutb => dout_result_ram(ii)
 );
-
-WR_Result_RAM_8bit_v(ii) <= (others => WR_Result_RAM_8bit(ii));
 
 -- 32-bitowy dost�p (WR) z portu A
 addr_result_wr(ii) <= dcnt(ii)(11 downto 0);
@@ -281,6 +323,28 @@ wr_result_ram2(ii)(0) <= wr_gated(ii);
 addr_8bit(ii) <= wr_ptr(ii) when WR_Data_RAM_8bit(ii)='1' or WR_Result_RAM_8bit(ii)='1' else addr_rd(ii);
 
 end generate gen_mem;
+
+-- Komunikacja z CPU
+WR_Result_RAM_32bit_v(0) <= bram0_we;
+addr_result_rd(0) <= bram0_addr;
+din_result_ram(0) <= bram0_din;
+bram0_dout <= dout_result_ram(0);
+
+WR_Result_RAM_32bit_v(1) <= bram1_we;
+addr_result_rd(1) <= bram1_addr;
+din_result_ram(1) <= bram1_din;
+bram1_dout <= dout_result_ram(1);
+
+WR_Result_RAM_32bit_v(2) <= bram2_we;
+addr_result_rd(2) <= bram2_addr;
+din_result_ram(2) <= bram2_din;
+bram2_dout <= dout_result_ram(2);
+
+WR_Result_RAM_32bit_v(3) <= bram3_we;
+addr_result_rd(3) <= bram3_addr;
+din_result_ram(3) <= bram3_din;
+bram3_dout <= dout_result_ram(3);
+
 
 --- Ten proces wysy�a przez UART po kolei: 
 --  - nag��wek "D10:", 
@@ -746,8 +810,14 @@ gen_stat_reg: for ii in 0 to FFTS_NUM-1 generate
 	STATUS_REGISTER(ii) <= std_logic_vector(to_unsigned(ii, 4)) & dcnt_ovf(ii) & PROC_FINISHED(ii) & PROC_WORKING(ii) & START_PROC0(ii);
 end generate gen_stat_reg;
 
+fft0_status <= status_register(0);
+fft1_status <= status_register(1);
+fft2_status <= status_register(2);
+fft3_status <= status_register(3);
+
+
 selected_dout_data_ram <= dout_data_ram(mem_bank_select);
-selected_dout_result_ram <= dout_result_ram(mem_bank_select);
+--selected_dout_result_ram <= dout_result_ram(mem_bank_select);
 selected_dcnt <= dcnt(mem_bank_select);
 selected_ccnt <= ccnt(mem_bank_select);
 --selected_wr_result <= wr_result(mem_bank_select);

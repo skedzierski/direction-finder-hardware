@@ -13,8 +13,8 @@ entity accelerator is
     rst: in std_logic;
     START_PROC: in STD_LOGIC_VECTOR(0 to FFTS_NUM-1);
     FFT_RFD: out STD_LOGIC_VECTOR(0 to FFTS_NUM-1);
-    FFT_DIN: in STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0);
-    FFT_DOUT: out STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0);
+    FFT_DIN: in STD_LOGIC_32bit_VECTOR (0 to FFTS_NUM-1);
+    FFT_DOUT: out STD_LOGIC_32bit_VECTOR (0 to FFTS_NUM-1);
     RESULT_WR: out STD_LOGIC_VECTOR(0 to FFTS_NUM-1);
     PROC_WORKING: out STD_LOGIC_VECTOR(0 to FFTS_NUM-1)
   ) ;
@@ -57,7 +57,7 @@ signal cnt_data : natural_vec(0 to FFTS_NUM-1); -- licznik wpisanych s��w wy
 
 signal SRC_RD : STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 
-signal RESULT_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal RESULT_DATA : STD_LOGIC_32bit_VECTOR (0 to FFTS_NUM-1); -- 32-bitowy wynik przys�any z algorytmu
 
 ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF stan_alg : SIGNAL IS "true";
