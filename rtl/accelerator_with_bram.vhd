@@ -28,7 +28,7 @@ entity accelerator_with_bram is
     dat_mem_full: out std_logic;
     cpu_copied_result: in std_logic;
     cpu_start_proc: in std_logic;
-    cpu_dcnt_val: std_logic_vector(15 downto 0);
+    cpu_dcnt_val: out std_logic_vector(15 downto 0);
 
     led_out: out std_logic
   ) ;
@@ -111,6 +111,9 @@ signal wr_data_cnt: std_logic_vector(15 downto 0);
 -- Sygnały do sterowania pamięcią wyjściową
 signal wr_ptr_result: std_logic_vector(11 downto 0);
 
+--Sygnały detectora zboczy
+signal reg1, reg2, valid_rising: std_logic;
+
 signal div_cnt: natural;
 constant div_cnt_max: natural := 30_000_000;
 --constant div_cnt_max: natural := 100;
@@ -120,34 +123,16 @@ signal s_led_out: std_logic;
 
 ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF stan_alg : SIGNAL IS "true";
--- ATTRIBUTE MARK_DEBUG OF SRC_DATA : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF src_rd : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF result_data : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF result_wr : SIGNAL IS "true";
--- ATTRIBUTE MARK_DEBUG OF fft_rfd : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF fft_rdy : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF fft_din : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF fft_dout : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF proc_working : SIGNAL IS "true";
--- ATTRIBUTE MARK_DEBUG OF s_clk : SIGNAL IS "true";
 
 begin
 
-memory_input: fft_result_ram
-port map(
-  clka => clk,
-  ena => '1',
-  wea => (others => axis_tvalid),
-  addra => wr_ptr_data,
-  dina => axis_tdata,
-  douta => open,
-  
-  clkb => clk,
-  enb => '1',
-  web => "0", -- read only
-  addrb => rd_ptr_data,
-  dinb => (others => '0'),
-  doutb => dout_data_ram
-);
 wr_ptr_data <= wr_data_cnt(11 downto 0);
 dat_mem_full <= '1' when wr_ptr_data = x"fff" else '0';
 rd_ptr_data <= std_logic_vector(to_unsigned(rd_data_cnt, rd_ptr_data'length));
@@ -189,17 +174,17 @@ blok_fft : fft_lab5
     m_axis_data_tlast => open
 );
 
-fft_din <= dout_data_ram;
-result_data <= fft_dout;
-SRC_RD <= fft_rdy and PROC_WORKING;
+fft_din <= axis_tdata;
+src_rd <= axis_tvalid;
+axis_tready <= fft_rdy;
 
+result_data <= fft_dout;
 
 cycle_counter: process(rst, clk) 
 begin
     if rst = '1' then
         result_cnt <= (others => '0');
         wr_data_cnt <= (others => '0');
-        axis_tready <= '0';
     elsif rising_edge(clk) then
       -- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
       if result_wr='1' and proc_working = '1' then
@@ -210,19 +195,9 @@ begin
 
       -- Zliczanie liczby wpisanych słów danych i adresowanie pamięci
       if wr_data_cnt < 4096 then
-        processing_start <= '0';
-        axis_tready <= '1';
-        if axis_tvalid = '1' then
+        if axis_tvalid = '1' and fft_rdy = '1' then
           wr_data_cnt <= wr_data_cnt + 1;
         end if;
-      else
-        if not processing_triggedred and cpu_start_proc = '1' then
-          processing_start <= '1';
-          processing_triggedred <= true;
-        else
-          processing_start <= '0';
-        end if;
-        axis_tready <= '0';
       end if;
       if cpu_copied_result = '1' then
         wr_data_cnt <= (others => '0');
@@ -238,28 +213,40 @@ end process;
 tmp_dcnt <= x"0000" & wr_data_cnt;
 acc_rdy <= PROC_FINISHED;
 
--- Uruchamianie zewn�trznego algorytmu przetwarzania danych
-handshake: process (RST, clk)
+edge_detect: process(clk)
 begin
-if RST='1' then
-  START_PROC  <= '0';
-  PROC_WORKING_REG  <= '0';
-  PROC_FINISHED  <= '0';
-elsif rising_edge(clk) then
-	if processing_start = '1' then
-		START_PROC  <= '1';
-		PROC_WORKING_REG  <= '0';
-		PROC_FINISHED  <= '0';	
-	elsif PROC_WORKING ='1' then
-		START_PROC  <= '0';
-		PROC_WORKING_REG  <= '1';
-	elsif PROC_WORKING = '0' and PROC_WORKING_REG ='1' then
-		PROC_WORKING_REG  <= '0';
-		PROC_FINISHED  <= '1';		
-	end if;
-end if; -- RST/CLK
+  if rising_edge(clk) then
+    reg1 <= axis_tvalid;
+    reg2 <= reg1;
+    if reg1 = '1' and reg2 = '0' then
+      valid_rising <= '1';
+    else
+      valid_rising <= '0';
+    end if;
+  end if;
 end process;
+processing_start <= valid_rising;
 
+handshake: process(clk, rst)
+begin
+  if RST='1' then
+    START_PROC  <= '0';
+    PROC_WORKING_REG  <= '0';
+    PROC_FINISHED  <= '0';
+  elsif rising_edge(clk) then
+    if processing_start = '1' then
+      START_PROC  <= '1';
+      PROC_WORKING_REG  <= '0';
+      PROC_FINISHED  <= '0';	
+    elsif PROC_WORKING ='1' then
+      START_PROC  <= '0';
+      PROC_WORKING_REG  <= '1';
+    elsif PROC_WORKING = '0' and PROC_WORKING_REG ='1' then
+      PROC_WORKING_REG  <= '0';
+      PROC_FINISHED  <= '1';		
+    end if;
+  end if; -- RST/CLK
+end process;
 
 --------------------------------------------------------------------------------
 -- Automat do sterowania prac� modu�u FFT

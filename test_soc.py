@@ -31,9 +31,9 @@ f3 = 1600
 S3 = np.sin(2 * np.pi *f3 * t)
 
 signals = [S, S1, S2, S3]
-fpga_memory = [None, None, None, None]
+fixed_signals = []
 
-fpga = rimlib.rim_module("/dev/ttyUSB0")
+fpga = rimlib.rim_module("/dev/ttyACM0")
 for index, s in enumerate(signals):
 
     print('Computing fft on PC')
@@ -57,27 +57,24 @@ for index, s in enumerate(signals):
     print('Converting to fixed point')
     fixed_signal = fi(s)
     fixed_signal = np.array([sample.int[0] for sample in fixed_signal], dtype=np.int16).tobytes()
-    print(f'Sending {len(fixed_signal)} bytes to data memory on FPGA')
-    fpga.send_data(fixed_signal, index)
+    fixed_signals.append(fixed_signal)
 
-print('Starting fft computation')
-fpga.start_fft_computation()
-time.sleep(0.001)
-
+# with open('signal_input.bin', 'wb') as sig_file:
+#     for i in range(0, len(fixed_signal), 4):
+#         sig_file.write(fixed_signals[0][i:i+4])
+#         sig_file.write(fixed_signals[1][i:i+4])
+#         sig_file.write(fixed_signals[2][i:i+4])
+#         sig_file.write(fixed_signals[3][i:i+4])
 
 for i in range(len(signals)):
 
     print('Reading result from FPGA')
-    #time.sleep(1)
     data = fpga.get_fft_result(i)
 
     print('Plotting fft from FPGA')
     spectrum = []
     for j in range(0, len(data), 4):
-        imag = struct.unpack('h', data[j:j+2])[0] / 2**15
-        real = struct.unpack('h', data[j+2:j+4])[0] / 2**15
-        cmpl = complex(real, imag)
-        spectrum.append(abs(cmpl))
+        spectrum.append(struct.unpack('f', data[j:j+4])[0])
 
     freq = np.fft.fftfreq(4096, d=1/fs)
 

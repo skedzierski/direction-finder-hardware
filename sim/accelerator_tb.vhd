@@ -1,0 +1,75 @@
+library IEEE;
+use IEEE.std_logic_1164.all;
+use IEEE.numeric_std.all;
+
+entity accelerator_tb is
+end entity accelerator_tb;
+
+architecture sim of accelerator_tb is
+    signal s_clk: std_logic;
+    constant CLK_PERIOD: time := 10 ns;
+
+    signal s_rst: std_logic;
+    signal s_tdata, s_bram_dout, bram_din, fft_rd_count: std_logic_vector(31 downto 0);
+    signal s_tvalid, s_tready, s_copied_result, s_start_proc, s_acc_rdy: std_logic;
+    signal s_addr: std_logic_vector(11 downto 0);
+begin
+
+    gen_clk: process
+    begin
+        s_clk <= '0';
+        wait for CLK_PERIOD/2;
+        s_clk <= '1';
+        wait for CLK_PERIOD/2;
+    end process gen_clk;
+
+    axis_vip: entity work.axi_stream_vip
+    port map(
+        clk => s_clk,
+        rst => s_rst,
+        axim_tdata => s_tdata,
+        axim_tvalid => s_tvalid,
+        axim_tready => s_tready
+    );
+    
+    dut: entity work.accelerator_with_bram
+    port map(
+        clk => s_clk,
+        rst => s_rst,
+        axis_tdata => s_tdata,
+        axis_tvalid => s_tvalid,
+        axis_tready => s_tready,
+        axis_tlast => '0',
+
+        bram_clk => s_clk,
+        bram_we_in => "0",
+        bram_rst => '0',
+        bram_en => '1',
+        bram_addr_in => s_addr(11 downto 0) & "00",
+        bram_din_in => (others => '0'),
+        bram_dout_out => s_bram_dout,
+
+        cpu_copied_result => s_copied_result,
+        cpu_start_proc => s_start_proc,
+        acc_rdy => s_acc_rdy
+    );
+
+    stimuli: process
+    begin
+        s_addr <= (others => '0');
+        s_rst <= '1';
+        s_start_proc <= '0';
+        s_copied_result <= '0';
+        wait for 8*CLK_PERIOD;
+        s_rst <= '0';
+        wait until fft_rd_count = x"00000100";
+        for ii in 0 to 4095 loop
+            s_addr <= std_logic_vector(to_unsigned(ii, s_addr'length));
+            wait for CLK_PERIOD;
+        end loop;
+        wait until s_acc_rdy = '1';
+        --assert false report "Simulation finished" severity failure;
+        wait;
+    end process stimuli;
+    
+end architecture sim;

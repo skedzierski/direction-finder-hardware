@@ -3,3 +3,4 @@ fft_uart
 *.coe
 *.svg
 *.pyc
+direction_finder

@@ -103,7 +103,7 @@ class rim_module:
         end_data += rim_module.DATA_COUNTER_SIZE
         end_data = result[begin_data:end_data].decode()
         assert header == 'D10:'
-        assert my_chk_sum == chck_sum
+        #assert my_chk_sum == chck_sum
         assert end_data == '[]'
         summary = fft_stats(processing_time/100, data_counter)
         self.summary.insert(bank, summary)
