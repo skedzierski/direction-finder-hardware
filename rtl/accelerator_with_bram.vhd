@@ -25,10 +25,7 @@ entity accelerator_with_bram is
 
     -- Accelerator control signals
     acc_rdy: out std_logic;
-    dat_mem_full: out std_logic;
     cpu_copied_result: in std_logic;
-    cpu_start_proc: in std_logic;
-    cpu_dcnt_val: out std_logic_vector(15 downto 0);
 
     led_out: out std_logic
   ) ;
@@ -134,7 +131,6 @@ ATTRIBUTE MARK_DEBUG : STRING;
 begin
 
 wr_ptr_data <= wr_data_cnt(11 downto 0);
-dat_mem_full <= '1' when wr_ptr_data = x"fff" else '0';
 rd_ptr_data <= std_logic_vector(to_unsigned(rd_data_cnt, rd_ptr_data'length));
 
 memory_output: fft_result_ram
@@ -178,7 +174,15 @@ fft_din <= axis_tdata;
 src_rd <= axis_tvalid;
 axis_tready <= fft_rdy;
 
-result_data <= fft_dout;
+mag16_0: entity work.mag16
+port map(
+  clk => '0',
+  in_re => fft_dout(15 downto 0),
+  in_im => fft_dout(31 downto 16),
+  mag_out => result_data(15 downto 0)
+);
+
+result_data(31 downto 16) <= x"0000";
 
 cycle_counter: process(rst, clk) 
 begin
