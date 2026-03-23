@@ -50,8 +50,7 @@ begin
         bram_dout_out => s_bram_dout,
 
         cpu_copied_result => s_copied_result,
-        cpu_start_proc => s_start_proc,
-        acc_rdy => s_acc_rdy
+        proc_finished_o => s_acc_rdy
     );
 
     stimuli: process
@@ -62,13 +61,17 @@ begin
         s_copied_result <= '0';
         wait for 8*CLK_PERIOD;
         s_rst <= '0';
-        wait until fft_rd_count = x"00000100";
-        for ii in 0 to 4095 loop
-            s_addr <= std_logic_vector(to_unsigned(ii, s_addr'length));
+        for ii in 0 to 4 loop
+            wait until s_acc_rdy = '1';
+            for ii in 0 to 4095 loop
+                s_addr <= std_logic_vector(to_unsigned(ii, s_addr'length));
+                wait for CLK_PERIOD;
+            end loop;
+            s_copied_result <= '1';
+            wait for CLK_PERIOD;
+            s_copied_result <= '0';
             wait for CLK_PERIOD;
         end loop;
-        wait until s_acc_rdy = '1';
-        --assert false report "Simulation finished" severity failure;
         wait;
     end process stimuli;
     

@@ -43,7 +43,6 @@ begin
         end loop;
         axim_tdata <= (others => '0');
         axim_tvalid <= '0';
-        wait;
     end process tx;
     
 end architecture rtl;

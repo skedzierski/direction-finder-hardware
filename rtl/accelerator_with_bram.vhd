@@ -24,7 +24,7 @@ entity accelerator_with_bram is
     bram_dout_out: out std_logic_vector(31 downto 0);
 
     -- Accelerator control signals
-    acc_rdy: out std_logic;
+    proc_finished_o: out std_logic;
     cpu_copied_result: in std_logic;
 
     led_out: out std_logic
@@ -96,7 +96,7 @@ signal RESULT_DATA, tmp_dcnt : STD_LOGIC_VECTOR(31 downto 0); -- 32-bitowy wynik
 signal proc_working: std_logic;
 signal fft_dout, fft_din: std_logic_vector(31 downto 0) ;
 signal start_proc: std_logic;
-signal src_rd, fft_rdy: std_logic;
+signal src_rd, fft_rdy, acc_ready: std_logic;
 signal processing_triggedred: boolean;
 
 -- Sygnały do sterowania pamięcią wejściową
@@ -110,6 +110,7 @@ signal wr_ptr_result: std_logic_vector(11 downto 0);
 
 --Sygnały detectora zboczy
 signal reg1, reg2, valid_rising: std_logic;
+signal cpu_reg1, cpu_reg2, cpu_copied_rising: std_logic;
 
 signal div_cnt: natural;
 constant div_cnt_max: natural := 30_000_000;
@@ -127,6 +128,10 @@ ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF fft_din : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF fft_dout : SIGNAL IS "true";
 -- ATTRIBUTE MARK_DEBUG OF proc_working : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF wr_data_cnt : signal is "true";
+-- ATTRIBUTE MARK_DEBUG OF result_cnt : signal is "true";
+-- ATTRIBUTE MARK_DEBUG OF acc_ready : signal is "true";
+-- ATTRIBUTE MARK_DEBUG OF cpu_copied_result: signal is "true";
 
 begin
 
@@ -171,8 +176,9 @@ blok_fft : fft_lab5
 );
 
 fft_din <= axis_tdata;
-src_rd <= axis_tvalid;
-axis_tready <= fft_rdy;
+src_rd <= axis_tvalid and PROC_WORKING;
+axis_tready <= fft_rdy and acc_ready;
+
 
 mag16_0: entity work.mag16
 port map(
@@ -189,6 +195,7 @@ begin
     if rst = '1' then
         result_cnt <= (others => '0');
         wr_data_cnt <= (others => '0');
+        acc_ready <= '1';
     elsif rising_edge(clk) then
       -- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
       if result_wr='1' and proc_working = '1' then
@@ -199,9 +206,12 @@ begin
 
       -- Zliczanie liczby wpisanych słów danych i adresowanie pamięci
       if wr_data_cnt < 4096 then
+        acc_ready <= '1';
         if axis_tvalid = '1' and fft_rdy = '1' then
           wr_data_cnt <= wr_data_cnt + 1;
         end if;
+      else
+        acc_ready <= '0';
       end if;
       if cpu_copied_result = '1' then
         wr_data_cnt <= (others => '0');
@@ -215,11 +225,14 @@ begin
 end process;
 
 tmp_dcnt <= x"0000" & wr_data_cnt;
-acc_rdy <= PROC_FINISHED;
+proc_finished_o <= PROC_WORKING_REG;
 
 edge_detect: process(clk)
 begin
   if rising_edge(clk) then
+    cpu_reg1 <= cpu_copied_result;
+    cpu_reg2 <= cpu_reg1;
+
     reg1 <= axis_tvalid;
     reg2 <= reg1;
     if reg1 = '1' and reg2 = '0' then
@@ -227,9 +240,15 @@ begin
     else
       valid_rising <= '0';
     end if;
+
+    if cpu_reg1 = '1' and cpu_reg2 = '0' then
+      cpu_copied_rising <= '1';
+    else
+      cpu_copied_rising <= '0';
+    end if;
   end if;
 end process;
-processing_start <= valid_rising;
+processing_start <= cpu_copied_rising;
 
 handshake: process(clk, rst)
 begin
