@@ -17,9 +17,7 @@ entity df_acc_regs is
 	port (
 		-- Users to add ports here
 		cpu_copied_result: out std_logic;
-		cpu_start_proc: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
-		dat_mem_full: in std_logic_vector(3 downto 0);
 		-- User ports ends
 		-- Do not modify the ports beyond this line
 
@@ -59,9 +57,7 @@ architecture arch_imp of df_acc_regs is
 		);
 		port (
 		cpu_copied_result: out std_logic;
-		cpu_start_proc: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
-		dat_mem_full: in std_logic_vector(3 downto 0);
 
 		S_AXI_ACLK	: in std_logic;
 		S_AXI_ARESETN	: in std_logic;
@@ -97,9 +93,7 @@ df_acc_regs_slave_lite_v1_0_S00_AXI_inst : df_acc_regs_slave_lite_v1_0_S00_AXI
 	)
 	port map (
 		cpu_copied_result => cpu_copied_result,
-		cpu_start_proc 	=> cpu_start_proc,
 		acc_rdy 		=> acc_rdy,
-		dat_mem_full	=> dat_mem_full,
 		S_AXI_ACLK		=> s00_axi_aclk,
 		S_AXI_ARESETN	=> s00_axi_aresetn,
 		S_AXI_AWADDR	=> s00_axi_awaddr,

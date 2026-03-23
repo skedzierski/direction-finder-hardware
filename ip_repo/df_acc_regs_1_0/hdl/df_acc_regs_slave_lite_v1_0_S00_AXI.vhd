@@ -17,9 +17,7 @@ entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 	port (
 		-- Users to add ports here
 		cpu_copied_result: out std_logic;
-		cpu_start_proc: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
-		dat_mem_full: in std_logic_vector(3 downto 0);
 		-- User ports ends
 		-- Do not modify the ports beyond this line
 
@@ -98,6 +96,11 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 	signal axi_arready	: std_logic;
 	signal axi_rresp	: std_logic_vector(1 downto 0);
 	signal axi_rvalid	: std_logic;
+
+	ATTRIBUTE MARK_DEBUG : STRING;
+	-- ATTRIBUTE MARK_DEBUG OF S_AXI_WVALID : SIGNAL IS "true";
+	-- ATTRIBUTE MARK_DEBUG OF cpu_copied_result : SIGNAL IS "true";
+	
 
 	-- Example-specific design signals
 	-- local parameter for addressing 32 bit / 64 bit C_S_AXI_DATA_WIDTH
@@ -257,6 +260,8 @@ begin
 	            slv_reg2 <= slv_reg2;
 	            slv_reg3 <= slv_reg3;
 	        end case;
+				else
+					slv_reg0 <= (others => '0');
 	      end if;
 	    end if;
 	  end if;                   
@@ -306,14 +311,13 @@ begin
 	  end process;                                          
 	-- Implement memory mapped register select and read logic generation
 	 S_AXI_RDATA <= slv_reg0 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = "00" ) else 
-	 x"f00000" & dat_mem_full & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = "01" ) else 
+	 x"f000000" & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = "01" ) else 
 	 slv_reg2 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = "10" ) else 
 	 slv_reg3 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = "11" ) else 
 	 (others => '0');
 
 	-- Add user logic here
-	cpu_start_proc <= slv_reg0(0);
-	cpu_copied_result <= slv_reg0(1);
+	cpu_copied_result <= slv_reg0(0);
 	-- User logic ends
 
 end arch_imp;
