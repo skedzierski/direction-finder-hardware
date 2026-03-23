@@ -1,6 +1,6 @@
 import struct
 import serial
-import sys
+import time
 from dataclasses import dataclass
 
 
@@ -37,7 +37,7 @@ class rim_module:
     ST_ANS_SIZE = HEADER_SIZE+MEM_SIZE+TIME_COUNTER_SIZE+DATA_COUNTER_SIZE+CK_SUM_SIZE+END_DATA_CHAR_SIZE
     
     def __init__(self, comport: str):
-        self.ser = serial.Serial(comport, 115200, timeout=2)
+        self.ser = serial.Serial(comport, 115200, timeout=None)
         self.summary = []
     
     def read_status(self, bank=0):
@@ -71,6 +71,13 @@ class rim_module:
 
     def start_fft_computation(self):
         self.ser.write(b':SI\r') # Trigger fft computation
+
+    def wait_for_fft(self):
+        rdy = self.ser.read(2).decode('ascii')
+        assert rdy[0] == 'r', f"received {rdy}"
+        print(self.ser.read_all().decode())
+        print('FFT result is ready')
+        return rdy
 
     def get_fft_result(self, bank=0):
         # Read results
