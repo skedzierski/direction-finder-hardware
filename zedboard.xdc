@@ -1,7 +1,6 @@
 # ----------------------------------------------------------------------------
 #     _____
-#    /     \
-#   /____   \____
+#    / #   /____   \____
 #  / \===\   \==/
 # /___\===\___\/  AVNET Design Resource Center
 #      \======/         www.em.avnet.com/drc
@@ -78,14 +77,14 @@ set_property PACKAGE_PIN W11 [get_ports {rxd}];  # "JB2"
 # ----------------------------------------------------------------------------
 # User LEDs - Bank 33
 # ----------------------------------------------------------------------------
-set_property PACKAGE_PIN T22 [get_ports led_out_0]
-set_property PACKAGE_PIN T21 [get_ports led1]
-set_property PACKAGE_PIN U22 [get_ports {led2}];  # "LD2"
-set_property PACKAGE_PIN U21 [get_ports t_valid]
-set_property PACKAGE_PIN V22 [get_ports t_ready]
-set_property PACKAGE_PIN W22 [get_ports t_fifo_ready]
-set_property PACKAGE_PIN U19 [get_ports LED_SUSPEND]
-set_property PACKAGE_PIN U14 [get_ports LED_OUT]
+set_property PACKAGE_PIN T22 [get_ports led_out_0];    # LD0
+set_property PACKAGE_PIN T21 [get_ports led1];         # LD1
+set_property PACKAGE_PIN U22 [get_ports {led2}];       # LD2
+set_property PACKAGE_PIN U21 [get_ports t_valid];      # LD3 
+set_property PACKAGE_PIN V22 [get_ports t_ready];      # LD4
+set_property PACKAGE_PIN W22 [get_ports t_fifo_ready]; # LD5
+set_property PACKAGE_PIN U19 [get_ports LED_SUSPEND];  # LD6
+set_property PACKAGE_PIN U14 [get_ports LED_OUT];      # LD7
 
 # ----------------------------------------------------------------------------
 # User Push Buttons - Bank 34
@@ -115,18 +114,6 @@ set_property PACKAGE_PIN L19 [get_ports {FMC_CLK0_N}];  # "FMC-CLK0_N"
 set_property PACKAGE_PIN L18 [get_ports {FMC_CLK0_P}];  # "FMC-CLK0_P"
 set_property PACKAGE_PIN M20 [get_ports ft600_rd_n]
 set_property PACKAGE_PIN M19 [get_ports ft600_oe_n]
-set_property PACKAGE_PIN N20 [get_ports {FMC_LA01_CC_N}];  # "FMC-LA01_CC_N"
-set_property PACKAGE_PIN N19 [get_ports {FMC_LA01_CC_P}];  # "FMC-LA01_CC_P" - corrected 6/6/16 GE
-set_property PACKAGE_PIN P18 [get_ports {FMC_LA02_N}];  # "FMC-LA02_N"
-set_property PACKAGE_PIN P17 [get_ports {FMC_LA02_P}];  # "FMC-LA02_P"
-set_property PACKAGE_PIN P22 [get_ports {FMC_LA03_N}];  # "FMC-LA03_N"
-set_property PACKAGE_PIN N22 [get_ports {FMC_LA03_P}];  # "FMC-LA03_P"
-set_property PACKAGE_PIN M22 [get_ports {FMC_LA04_N}];  # "FMC-LA04_N"
-set_property PACKAGE_PIN M21 [get_ports {FMC_LA04_P}];  # "FMC-LA04_P"
-set_property PACKAGE_PIN K18 [get_ports {FMC_LA05_N}];  # "FMC-LA05_N"
-set_property PACKAGE_PIN J18 [get_ports {FMC_LA05_P}];  # "FMC-LA05_P"
-set_property PACKAGE_PIN L22 [get_ports {FMC_LA06_N}];  # "FMC-LA06_N"
-set_property PACKAGE_PIN L21 [get_ports {FMC_LA06_P}];  # "FMC-LA06_P"
 set_property PACKAGE_PIN T17 [get_ports ft600_txe_n]
 set_property PACKAGE_PIN T16 [get_ports ft600_rxf_n]
 set_property PACKAGE_PIN J22 [get_ports ft600_siwu_n]
@@ -135,12 +122,6 @@ set_property PACKAGE_PIN R21 [get_ports {ft600_be[2]}]
 set_property PACKAGE_PIN R20 [get_ports {ft600_be[3]}]
 set_property PACKAGE_PIN T19 [get_ports ft600_reset_n]
 set_property PACKAGE_PIN R19 [get_ports ft600_wakeup_n]
-set_property PACKAGE_PIN N18 [get_ports {FMC_LA11_N}];  # "FMC-LA11_N"
-set_property PACKAGE_PIN N17 [get_ports {FMC_LA11_P}];  # "FMC-LA11_P"
-set_property PACKAGE_PIN P21 [get_ports {FMC_LA12_N}];  # "FMC-LA12_N"
-set_property PACKAGE_PIN P20 [get_ports {FMC_LA12_P}];  # "FMC-LA12_P"
-set_property PACKAGE_PIN M17 [get_ports {FMC_LA13_N}];  # "FMC-LA13_N"
-set_property PACKAGE_PIN L17 [get_ports {FMC_LA13_P}];  # "FMC-LA13_P"
 set_property PACKAGE_PIN K20 [get_ports ft600_gpio1]
 set_property PACKAGE_PIN K19 [get_ports ft600_gpio0]
 set_property PACKAGE_PIN J17 [get_ports {ft600_be_n[0]}];  # "FMC-LA15_N"
@@ -167,9 +148,9 @@ create_clock -period 15.150 -name ftdi_clk -waveform {0.000 7.575} [get_ports ft
 # Pozwiększyć output delay 2ns
 set_input_delay -clock [get_clocks ftdi_clk] -max 13.000 [get_ports {{ft600_data[*]} ft600_rxf_n}]
 set_input_delay -clock [get_clocks ftdi_clk] -min 4.000 [get_ports {{ft600_data[*]} ft600_rxf_n}]
-set_output_delay -clock [get_clocks ftdi_clk] -max 7.000 [get_ports {ft600_oe_n ft600_rd_n ft600_wr_n}]
+set_output_delay -clock [get_clocks ftdi_clk] -min 1.000 [get_ports {ft600_oe_n ft600_rd_n ft600_wr_n}]
 #set_output_delay -clock [get_clocks ftdi_clk] 7.0 [get_ports {ft600_oe_n ft600_rd_n ft600_wr_n}];
-#set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets -of [get_pins ft600_clk_IBUF_inst/O]]
+set_property CLOCK_DEDICATED_ROUTE FALSE [get_nets -of [get_pins ft600_clk_IBUF_inst/O]]
 
 
 set_property PACKAGE_PIN G16 [get_ports {ft600_data[26]}]
