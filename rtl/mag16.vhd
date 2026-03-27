@@ -17,20 +17,22 @@ architecture rtl of mag16 is
 
 
 begin
-    I <= abs(signed(in_re));
-    Q <= abs(signed(in_im));
-
-    process(I,Q, in_re, in_im)
+    
+    process(clk)
     begin
-        if I > Q then
-            s_max <= I;
-            s_min <= Q;
-        else
-            s_max <= Q;
-            s_min <= I;
+        if rising_edge(clk) then
+            I <= abs(signed(in_re));
+            Q <= abs(signed(in_im));
+            if I > Q then
+                s_max <= I;
+                s_min <= Q;
+            else
+                s_max <= Q;
+                s_min <= I;
+            end if;
+            beta_dot_min <= s_min srl 3;
+            mag_out <= std_logic_vector(s_max + beta_dot_min);
         end if;
     end process;
-    beta_dot_min <= s_min srl 3;
-    mag_out <= std_logic_vector(s_max + beta_dot_min); 
     
 end architecture rtl;
