@@ -12,7 +12,9 @@ architecture sim of accelerator_tb is
     signal s_rst: std_logic;
     signal s_tdata, s_bram_dout, bram_din, fft_rd_count: std_logic_vector(31 downto 0);
     signal s_tvalid, s_tready, s_copied_result, s_start_proc, s_acc_rdy: std_logic;
-    signal s_addr: std_logic_vector(11 downto 0);
+    signal s_addr, s_max_addr: std_logic_vector(11 downto 0);
+    signal s_max_val: std_logic_vector(15 downto 0);
+    signal s_mag, s_mag_max: std_logic_vector(15 downto 0);
 begin
 
     gen_clk: process
@@ -49,8 +51,19 @@ begin
         bram_din_in => (others => '0'),
         bram_dout_out => s_bram_dout,
 
+        finder_max_val_o => s_max_val,
+        finder_max_addr_o => s_max_addr,
+
         cpu_copied_result => s_copied_result,
         proc_finished_o => s_acc_rdy
+    );
+
+    mah16_0: entity work.mag16
+    port map(
+        clk => '0',
+        in_im => s_bram_dout(31 downto 16),
+        in_re => s_bram_dout(15 downto 0),
+        mag_out => s_mag
     );
 
     stimuli: process
@@ -61,16 +74,22 @@ begin
         s_copied_result <= '0';
         wait for 8*CLK_PERIOD;
         s_rst <= '0';
+        wait for 2*CLK_PERIOD;
+        s_copied_result <= '1';
+        wait for CLK_PERIOD;
+        s_copied_result <= '0';
+        s_mag_max <= (others => '0');
         for ii in 0 to 4 loop
-            wait until s_acc_rdy = '1';
+            wait for 2*CLK_PERIOD;
+            wait until s_acc_rdy = '0';
             for ii in 0 to 4095 loop
                 s_addr <= std_logic_vector(to_unsigned(ii, s_addr'length));
+                if signed(s_mag) > signed(s_mag_max) then
+                    s_mag_max <= s_mag;
+                end if;
                 wait for CLK_PERIOD;
             end loop;
             s_copied_result <= '1';
-            wait for CLK_PERIOD;
-            s_copied_result <= '0';
-            wait for CLK_PERIOD;
         end loop;
         wait;
     end process stimuli;
