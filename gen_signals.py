@@ -2,6 +2,7 @@ from scipy import signal
 from numfi import numfi as fi
 import numpy as np
 import matplotlib.pyplot as plt
+import timeit
 
 def dump_mem(data):
     ret_str = ""
@@ -20,7 +21,7 @@ def main():
     S = signal.square(2 * np.pi * frequency * t)
 
     f1 = 440
-    S1 = np.sin(2 * np.pi * f1 * t)
+    S1 = np.sin(2 * np.pi * f1 * t + (np.pi/4))
 
     f2 = 1100
     S2 = signal.sawtooth(2 * np.pi * f2 * t)
@@ -63,13 +64,7 @@ def main():
 
     with open('signal_input.bin', 'wb') as sig_file:
         for i in range(0, len(fixed_signal), 4):
-            sig_file.write(fixed_signals[2][i:i+4])
-            sig_file.write((0).to_bytes(4))
-            sig_file.write((0).to_bytes(4))
-            sig_file.write((0).to_bytes(4))
-
-        for i in range(0, len(fixed_signal), 4):
-            sig_file.write(fixed_signals[0][i:i+4])
+            sig_file.write(fixed_signals[1][i:i+4])
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
@@ -81,7 +76,13 @@ def main():
             sig_file.write((0).to_bytes(4))
 
         for i in range(0, len(fixed_signal), 4):
-            sig_file.write(fixed_signals[3][i:i+4])
+            sig_file.write(fixed_signals[1][i:i+4])
+            sig_file.write((0).to_bytes(4))
+            sig_file.write((0).to_bytes(4))
+            sig_file.write((0).to_bytes(4))
+
+        for i in range(0, len(fixed_signal), 4):
+            sig_file.write(fixed_signals[1][i:i+4])
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
