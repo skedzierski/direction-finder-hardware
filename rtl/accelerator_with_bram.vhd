@@ -26,6 +26,8 @@ entity accelerator_with_bram is
     -- Accelerator control signals
     proc_finished_o: out std_logic;
     cpu_copied_result: in std_logic;
+    finder_max_val_o: out std_logic_vector(15 downto 0);
+    finder_max_addr_o: out std_logic_vector(11 downto 0);
 
     led_out: out std_logic
   ) ;
@@ -117,6 +119,17 @@ constant div_cnt_max: natural := 30_000_000;
 --constant div_cnt_max: natural := 100;
 signal s_led_out: std_logic;
 
+-- Sygnały modułu znajdującego prążki
+signal s_magnitude: std_logic_vector(15 downto 0);
+signal finder_data_valid: std_logic;
+signal finder_max_val: std_logic_vector(15 downto 0);
+signal finder_max_addr: std_logic_vector(11 downto 0);
+
+--Moduł znajdujący prążki wprowadza opóźnienie wynoszące DELAY_LEN cykli zegara
+--dlatego trzeba opóźnić sygnał o tyle cykli sygnał PROC_FINISHED
+constant DELAY_LEN: integer := 7;
+signal delay: std_logic_vector(0 to DELAY_LEN-1);
+
 
 
 ATTRIBUTE MARK_DEBUG : STRING;
@@ -179,53 +192,64 @@ fft_din <= axis_tdata;
 src_rd <= axis_tvalid and PROC_WORKING;
 axis_tready <= fft_rdy and acc_ready;
 
+result_data <= fft_dout;
 
 mag16_0: entity work.mag16
 port map(
-  clk => '0',
+  clk => clk,
   in_re => fft_dout(15 downto 0),
   in_im => fft_dout(31 downto 16),
-  mag_out => result_data(15 downto 0)
+  mag_out => s_magnitude
 );
 
-result_data(31 downto 16) <= x"0000";
+--result_data(31 downto 16) <= x"0000";
+
+spike_finder: entity work.find_max
+port map(
+  clk => clk,
+  rst => rst,
+  done_i => PROC_FINISHED,
+  data_i => s_magnitude,
+  data_valid => finder_data_valid,
+  data_ready => proc_working,
+  max_val_o => finder_max_val,
+  max_addr_o => finder_max_addr
+);
+finder_data_valid <= RESULT_WR;
+finder_max_addr_o <= finder_max_addr;
+finder_max_val_o <= finder_max_val;
 
 cycle_counter: process(rst, clk) 
 begin
-    if rst = '1' then
+  if rst = '1' then
         result_cnt <= (others => '0');
         wr_data_cnt <= (others => '0');
-        acc_ready <= '1';
-    elsif rising_edge(clk) then
-      -- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
-      if result_wr='1' and proc_working = '1' then
-        if result_cnt/=X"FFFF" then -- licznik result_cnt zlicza tylko do 64k !
-            result_cnt <= result_cnt + 1;
-        end if;	
-      end if; --wr_result
+  elsif rising_edge(clk) then
+    -- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
+    if result_wr='1' and proc_working = '1' then
+      if result_cnt/=X"FFFF" then -- licznik result_cnt zlicza tylko do 64k !
+          result_cnt <= result_cnt + 1;
+      end if;	
+    end if; --wr_result
 
-      -- Zliczanie liczby wpisanych słów danych i adresowanie pamięci
-      if wr_data_cnt < 4096 then
-        acc_ready <= '1';
-        if axis_tvalid = '1' and fft_rdy = '1' then
-          wr_data_cnt <= wr_data_cnt + 1;
-        end if;
-      else
-        acc_ready <= '0';
+    -- Zliczanie liczby wpisanych słów danych i adresowanie pamięci
+    if wr_data_cnt < 4096 then
+      if axis_tvalid = '1' and fft_rdy = '1' then
+        wr_data_cnt <= wr_data_cnt + 1;
       end if;
-      if cpu_copied_result = '1' then
-        wr_data_cnt <= (others => '0');
-        result_cnt <= (others => '0');
-      end if;
+    end if;
+    if cpu_copied_result = '1' then
+      wr_data_cnt <= (others => '0');
+      result_cnt <= (others => '0');
     end if;
 
     if PROC_FINISHED = '1' then
       processing_triggedred <= false;
     end if;
+  end if;
 end process;
 
 tmp_dcnt <= x"0000" & wr_data_cnt;
-proc_finished_o <= PROC_WORKING_REG;
 
 edge_detect: process(clk)
 begin
@@ -271,6 +295,19 @@ begin
   end if; -- RST/CLK
 end process;
 
+ready_delay: process(clk, rst)
+begin
+  if rst = '1' then
+    delay <= (others => '0');
+  elsif rising_edge(clk) then
+  delay(0) <= PROC_WORKING_REG;
+  for i in 2 to DELAY_LEN-1 loop
+    delay(i) <= delay(i-1);
+  end loop;
+  end if;
+end process ready_delay;
+proc_finished_o <= delay(DELAY_LEN-1);
+
 --------------------------------------------------------------------------------
 -- Automat do sterowania prac� modu�u FFT
 --------------------------------------------------------------------------------
@@ -285,15 +322,17 @@ if RST='1' then -- zerowanie automatu
 --	RESULT_WR<='0';
 elsif rising_edge(clk) then
 	
-   if stan_alg=IDLE then -- oczekiwanie na sygna� START dla algorytmu		
+   if stan_alg=IDLE then -- oczekiwanie na sygna� START dla algorytmu
 		if START_PROC='1' then -- Uruchomienie p�tli algorytmu	
-        PROC_WORKING<='1'; -- sygnalizacja dzia�ania algorytmu
-				rd_data_cnt<=0;
---				SRC_RD <= '1'; 
-				stan_alg<=RD_DAT; 
+      PROC_WORKING<='1'; -- sygnalizacja dzia�ania algorytmu
+      rd_data_cnt<=0;
+      acc_ready <= '1';
+      --				SRC_RD <= '1'; 
+      stan_alg<=RD_DAT; 
 		else	-- oczekiwanie na sygna� START w bezczynno�ci
-				PROC_WORKING<='0';
---				SRC_RD <= '0';
+      PROC_WORKING<='0';
+      acc_ready <= '0';		
+      --				SRC_RD <= '0';
 --				RESULT_WR<='0';
 		end if;
 
@@ -303,6 +342,7 @@ elsif rising_edge(clk) then
 --		RESULT_WR<='1'; -- w nast. cyklu zegara nast�pi wpis s�owa RESULT_DATA do pami�ci wynik�w		
 --	elsif stan_alg=WR_DAT then -- Wpisanie s�owa do pami�ci wynik�w		
 --			RESULT_WR<='0'; -- ju� dokonano wpisu s�owa do pami�ci wynik�w
+      acc_ready <= '1';
       if RESULT_WR='1' then-- je�li dokonano wpisu s�owa do pami�ci wynik�w:			
 			if rd_data_cnt=4095 then -- czy koniec pracy algorytmu?			 	
 			         stan_alg<=IDLE;
@@ -316,6 +356,7 @@ elsif rising_edge(clk) then
 		
 	else 
     stan_alg <= IDLE;
+    acc_ready <= '0';
 	end if; -- stan
 	
 end if; -- RST/CLK
