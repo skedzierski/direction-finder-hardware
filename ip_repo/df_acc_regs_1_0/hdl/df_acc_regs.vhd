@@ -12,12 +12,24 @@ entity df_acc_regs is
 
 		-- Parameters of Axi Slave Bus Interface S00_AXI
 		C_S00_AXI_DATA_WIDTH	: integer	:= 32;
-		C_S00_AXI_ADDR_WIDTH	: integer	:= 4
+		C_S00_AXI_ADDR_WIDTH	: integer	:= 6
 	);
 	port (
 		-- Users to add ports here
 		cpu_copied_result: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
+
+		mag0_in : in std_logic_vector(15 downto 0);
+		mag0_index_in : in std_logic_vector(11 downto 0);
+		mag1_in : in std_logic_vector(15 downto 0);
+		mag1_index_in : in std_logic_vector(11 downto 0);
+		mag2_in : in std_logic_vector(15 downto 0);
+		mag2_index_in : in std_logic_vector(11 downto 0);
+		mag3_in : in std_logic_vector(15 downto 0);
+		mag3_index_in : in std_logic_vector(11 downto 0);
+
+
+
 		-- User ports ends
 		-- Do not modify the ports beyond this line
 
@@ -59,6 +71,15 @@ architecture arch_imp of df_acc_regs is
 		cpu_copied_result: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
 
+		mag0_in : in std_logic_vector(15 downto 0);
+		mag0_index_in : in std_logic_vector(11 downto 0);
+		mag1_in : in std_logic_vector(15 downto 0);
+		mag1_index_in : in std_logic_vector(11 downto 0);
+		mag2_in : in std_logic_vector(15 downto 0);
+		mag2_index_in : in std_logic_vector(11 downto 0);
+		mag3_in : in std_logic_vector(15 downto 0);
+		mag3_index_in : in std_logic_vector(11 downto 0);
+
 		S_AXI_ACLK	: in std_logic;
 		S_AXI_ARESETN	: in std_logic;
 		S_AXI_AWADDR	: in std_logic_vector(C_S_AXI_ADDR_WIDTH-1 downto 0);
@@ -94,6 +115,16 @@ df_acc_regs_slave_lite_v1_0_S00_AXI_inst : df_acc_regs_slave_lite_v1_0_S00_AXI
 	port map (
 		cpu_copied_result => cpu_copied_result,
 		acc_rdy 		=> acc_rdy,
+		mag0_in			=> mag0_in,
+		mag1_in			=> mag1_in,
+		mag2_in			=> mag2_in,
+		mag3_in			=> mag3_in,
+
+		mag0_index_in   => mag0_index_in,
+		mag1_index_in	=> mag1_index_in,
+		mag2_index_in	=> mag2_index_in,
+		mag3_index_in	=> mag3_index_in,
+
 		S_AXI_ACLK		=> s00_axi_aclk,
 		S_AXI_ARESETN	=> s00_axi_aresetn,
 		S_AXI_AWADDR	=> s00_axi_awaddr,
