@@ -19,7 +19,7 @@ architecture rtl of axi_stream_vip is
 begin
     
     tx: process is
-        file read_file : text open read_mode is "/home/szymon/projects/mgr/hardware/signal.txt";
+        file read_file : text open read_mode is "/home/szymon/projects/mgr/hardware/sim/resources/noise.txt";
         variable line_v: line;
         variable value: integer;
         variable good: boolean;
