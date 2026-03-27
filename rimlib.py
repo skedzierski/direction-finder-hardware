@@ -70,7 +70,7 @@ class rim_module:
         self.ser.write(command.encode('ascii')+data) # Send samples to compute fft
 
     def start_fft_computation(self):
-        self.ser.write(b':SI\r') # Trigger fft computation
+        self.ser.write(b':SI\r\r') # Trigger fft computation
 
     def wait_for_fft(self):
         rdy = self.ser.read(2).decode('ascii')
@@ -79,9 +79,12 @@ class rim_module:
         print('FFT result is ready')
         return rdy
 
-    def get_fft_result(self, bank=0):
+    def get_fft_result(self, bank=0, component='amplitude'):
         # Read results
-        command = f':ST{bank}\r'
+        if component == 'amplitude':
+            command = f':ST{bank}\r'
+        elif component == 'phase':
+            command = f':SP{bank}\r'
         self.ser.write(command.encode('ascii'))
         result = bytearray(self.ser.read(rim_module.ST_ANS_SIZE))
         print(f"Read {len(result)} bytes from result memory")
@@ -112,7 +115,7 @@ class rim_module:
         assert header == 'D10:'
         #assert my_chk_sum == chck_sum
         assert end_data == '[]'
-        summary = fft_stats(processing_time/100, data_counter)
+        summary = fft_stats(processing_time, data_counter)
         self.summary.insert(bank, summary)
         return data
     
@@ -124,10 +127,10 @@ class rim_module:
     
     def print_summary(self):
         print('-----------------------------------------------------')
-        print('| FFT index | Processing time [us] | Data count [B] |')
+        print('| FFT index | Processing time [ms] | Data count [B] |')
         print('-----------------------------------------------------')
         for i in range(4):
-            print(f'|     {i}     |          {self.summary[i].processing_time}      |     {4*self.summary[i].data_size}      |')
+            print(f'|     {i}     |          {self.summary[i].processing_time}      |     {self.summary[i].data_size}      |')
         print('-----------------------------------------------------')
     
     def _get_chk_sum(self, data):
