@@ -19,7 +19,7 @@ entity accelerator_with_bram is
     bram_we_in: in std_logic_vector(0 downto 0);
     bram_rst: in std_logic;
     bram_en: in std_logic;
-    bram_addr_in: std_logic_vector(13 downto 0) ;
+    bram_addr_in: std_logic_vector(14 downto 0) ;
     bram_din_in: std_logic_vector(31 downto 0) ;
     bram_dout_out: out std_logic_vector(31 downto 0);
 
@@ -47,14 +47,14 @@ ATTRIBUTE X_INTERFACE_INFO OF bram_we_in: SIGNAL IS "xilinx.com:interface:bram:1
 COMPONENT fft_lab5
   PORT (
     aclk : IN STD_LOGIC;
-    s_axis_config_tdata : IN STD_LOGIC_VECTOR(15 DOWNTO 0);
+    s_axis_config_tdata : IN STD_LOGIC_VECTOR(7 DOWNTO 0);
     s_axis_config_tvalid : IN STD_LOGIC;
     s_axis_config_tready : OUT STD_LOGIC;
     s_axis_data_tdata : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
     s_axis_data_tvalid : IN STD_LOGIC;
     s_axis_data_tready : OUT STD_LOGIC;
     s_axis_data_tlast : IN STD_LOGIC;
-    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     m_axis_data_tvalid : OUT STD_LOGIC;
     m_axis_data_tready : IN STD_LOGIC;
     m_axis_data_tlast : OUT STD_LOGIC;
@@ -63,7 +63,7 @@ COMPONENT fft_lab5
     event_tlast_missing : OUT STD_LOGIC;
     event_status_channel_halt : OUT STD_LOGIC;
     event_data_in_channel_halt : OUT STD_LOGIC;
-    event_data_out_channel_halt : OUT STD_LOGIC
+    event_data_out_channel_halt : OUT STD_LOGIC 
   );
 END COMPONENT;
 
@@ -73,14 +73,14 @@ COMPONENT fft_result_ram
     ena : IN STD_LOGIC;
     wea : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
     addra : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
-    dina : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
-    douta : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    dina : IN STD_LOGIC_VECTOR(63 DOWNTO 0);
+    douta : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     clkb : IN STD_LOGIC;
     enb : IN STD_LOGIC;
     web : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
-    addrb : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
+    addrb : IN STD_LOGIC_VECTOR(12 DOWNTO 0);
     dinb : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
-    doutb : OUT STD_LOGIC_VECTOR(31 DOWNTO 0)
+    doutb : OUT STD_LOGIC_VECTOR(31 DOWNTO 0) 
   );
 END COMPONENT;
 
@@ -94,9 +94,10 @@ signal rd_data_cnt : natural; -- licznik wpisanych s��w wyniku
 signal RESULT_WR: STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 signal processing_start, proc_working_reg, PROC_FINISHED: std_logic;
 
-signal RESULT_DATA, tmp_dcnt : STD_LOGIC_VECTOR(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal RESULT_DATA, fft_dout : STD_LOGIC_VECTOR(63 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal tmp_dcnt: std_logic_vector(31 downto 0);
 signal proc_working: std_logic;
-signal fft_dout, fft_din: std_logic_vector(31 downto 0) ;
+signal fft_din: std_logic_vector(31 downto 0) ;
 signal start_proc: std_logic;
 signal src_rd, fft_rdy, acc_ready: std_logic;
 signal processing_triggedred: boolean;
@@ -163,7 +164,7 @@ port map(
     clkb => clk,
     enb => '1',
     web => bram_we_in,
-    addrb => bram_addr_in(13 downto 2),
+    addrb => bram_addr_in(14 downto 2),
     dinb => bram_din_in,
     doutb => bram_dout_out
 );
@@ -173,7 +174,7 @@ wr_ptr_result <= result_cnt(11 downto 0);
 blok_fft : fft_lab5
   PORT MAP (
     aclk => CLK,
-    s_axis_config_tdata => X"0000",
+    s_axis_config_tdata => (others => '0'),
     s_axis_config_tvalid => '0',
     s_axis_config_tready => open,
     
