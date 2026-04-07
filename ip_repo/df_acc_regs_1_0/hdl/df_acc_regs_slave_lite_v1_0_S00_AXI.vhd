@@ -18,14 +18,15 @@ entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 		-- Users to add ports here
 		cpu_copied_result: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
+		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(15 downto 0);
+		mag0_in : in std_logic_vector(31 downto 0);
 		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(15 downto 0);
+		mag1_in : in std_logic_vector(31 downto 0);
 		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(15 downto 0);
+		mag2_in : in std_logic_vector(31 downto 0);
 		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(15 downto 0);
+		mag3_in : in std_logic_vector(31 downto 0);
 		mag3_index_in : in std_logic_vector(11 downto 0);
 		-- User ports ends
 		-- Do not modify the ports beyond this line
@@ -340,16 +341,16 @@ begin
 				else
 					slv_reg0 <= (others => '0');
 					
-					slv_reg2 <= x"0000" & mag0_in;
+					slv_reg2 <= mag0_in;
 					slv_reg3 <= x"00000" & mag0_index_in;
 
-					slv_reg4 <= x"0000" & mag1_in;
+					slv_reg4 <= mag1_in;
 					slv_reg5 <= x"00000" & mag1_index_in;
 
-					slv_reg6 <= x"0000" & mag2_in;
+					slv_reg6 <= mag2_in;
 					slv_reg7 <= x"00000" & mag2_index_in;
 
-					slv_reg8 <= x"0000" & mag3_in;
+					slv_reg8 <= mag3_in;
 					slv_reg9 <= x"00000" & mag3_index_in;
 	      end if;
 	    end if;
@@ -400,7 +401,7 @@ begin
 	  end process;                                          
 	-- Implement memory mapped register select and read logic generation
 	 S_AXI_RDATA <= slv_reg0 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"0" ) else 
-	 x"f000000" & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"1" ) else 
+	 x"f00000" & "000" & (not fifo_empty) & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"1" ) else 
 	 slv_reg2 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"2" ) else 
 	 slv_reg3 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"3" ) else
 	 slv_reg4 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"4" ) else 

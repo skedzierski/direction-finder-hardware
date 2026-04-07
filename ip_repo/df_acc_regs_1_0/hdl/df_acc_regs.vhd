@@ -18,14 +18,15 @@ entity df_acc_regs is
 		-- Users to add ports here
 		cpu_copied_result: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
+		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(15 downto 0);
+		mag0_in : in std_logic_vector(31 downto 0);
 		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(15 downto 0);
+		mag1_in : in std_logic_vector(31 downto 0);
 		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(15 downto 0);
+		mag2_in : in std_logic_vector(31 downto 0);
 		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(15 downto 0);
+		mag3_in : in std_logic_vector(31 downto 0);
 		mag3_index_in : in std_logic_vector(11 downto 0);
 
 
@@ -70,14 +71,15 @@ architecture arch_imp of df_acc_regs is
 		port (
 		cpu_copied_result: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
+		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(15 downto 0);
+		mag0_in : in std_logic_vector(31 downto 0);
 		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(15 downto 0);
+		mag1_in : in std_logic_vector(31 downto 0);
 		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(15 downto 0);
+		mag2_in : in std_logic_vector(31 downto 0);
 		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(15 downto 0);
+		mag3_in : in std_logic_vector(31 downto 0);
 		mag3_index_in : in std_logic_vector(11 downto 0);
 
 		S_AXI_ACLK	: in std_logic;
@@ -115,6 +117,7 @@ df_acc_regs_slave_lite_v1_0_S00_AXI_inst : df_acc_regs_slave_lite_v1_0_S00_AXI
 	port map (
 		cpu_copied_result => cpu_copied_result,
 		acc_rdy 		=> acc_rdy,
+		fifo_empty		=> fifo_empty,
 		mag0_in			=> mag0_in,
 		mag1_in			=> mag1_in,
 		mag2_in			=> mag2_in,
