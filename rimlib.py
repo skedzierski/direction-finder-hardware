@@ -28,7 +28,7 @@ class fft_stats:
 
 
 class rim_module:
-    MEM_SIZE = 4*4096
+    MEM_SIZE = 8*4096
     TIME_COUNTER_SIZE = 4
     DATA_COUNTER_SIZE = 2
     CK_SUM_SIZE = 2
@@ -118,6 +118,24 @@ class rim_module:
         summary = fft_stats(processing_time, data_counter)
         self.summary.insert(bank, summary)
         return data
+    
+    def track_object(self):
+        command = ':DOA\r'
+        self.ser.write(command.encode('ascii'))
+        azimuth = []
+        perf = []
+        end_seq = None
+        while end_seq != '[]':
+            data = self.ser.read(8)
+            end_seq = data[0:2]
+            azimuth_data = data[0:4]
+            perf_data = data[4:8]
+            try:
+                end_seq = end_seq.decode()
+            except:
+                azimuth.append(struct.unpack('f', azimuth_data))
+                perf.append(struct.unpack('I', perf_data)[0]/1000.0)
+        return (azimuth, perf)
     
     def read_data_memory(self, bank=0):
         command = f':SU{bank}\r'
