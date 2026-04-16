@@ -121,7 +121,7 @@ constant div_cnt_max: natural := 30_000_000;
 signal s_led_out: std_logic;
 
 -- Sygnały modułu znajdującego prążki
-signal s_magnitude: std_logic_vector(15 downto 0);
+signal s_magnitude: std_logic_vector(31 downto 0);
 signal finder_data_valid: std_logic;
 signal finder_max_val: std_logic_vector(15 downto 0);
 signal finder_max_addr: std_logic_vector(11 downto 0);
@@ -198,27 +198,13 @@ result_data <= fft_dout;
 mag16_0: entity work.mag16
 port map(
   clk => clk,
-  in_re => fft_dout(15 downto 0),
-  in_im => fft_dout(31 downto 16),
+  rst => rst,
+  in_re => fft_dout(31 downto 0),
+  in_im => fft_dout(63 downto 32),
   mag_out => s_magnitude
 );
 
 --result_data(31 downto 16) <= x"0000";
-
-spike_finder: entity work.find_max
-port map(
-  clk => clk,
-  rst => rst,
-  done_i => PROC_FINISHED,
-  data_i => s_magnitude,
-  data_valid => finder_data_valid,
-  data_ready => proc_working,
-  max_val_o => finder_max_val,
-  max_addr_o => finder_max_addr
-);
-finder_data_valid <= RESULT_WR;
-finder_max_addr_o <= finder_max_addr;
-finder_max_val_o <= finder_max_val;
 
 cycle_counter: process(rst, clk) 
 begin
@@ -307,7 +293,7 @@ begin
   end loop;
   end if;
 end process ready_delay;
-proc_finished_o <= delay(DELAY_LEN-1);
+proc_finished_o <= PROC_WORKING_REG;
 
 --------------------------------------------------------------------------------
 -- Automat do sterowania prac� modu�u FFT
@@ -318,6 +304,7 @@ if RST='1' then -- zerowanie automatu
   stan_alg <= IDLE; 
     PROC_WORKING<='0';
     rd_data_cnt<=0;
+    acc_ready <= '0';
 --	SRC_RD <= '0';
 --	RESULT_DATA <= x"0000";
 --	RESULT_WR<='0';
