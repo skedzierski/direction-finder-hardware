@@ -19,7 +19,7 @@ entity accelerator_with_bram is
     bram_we_in: in std_logic_vector(0 downto 0);
     bram_rst: in std_logic;
     bram_en: in std_logic;
-    bram_addr_in: std_logic_vector(13 downto 0) ;
+    bram_addr_in: std_logic_vector(14 downto 0) ;
     bram_din_in: std_logic_vector(31 downto 0) ;
     bram_dout_out: out std_logic_vector(31 downto 0);
 
@@ -45,14 +45,14 @@ ATTRIBUTE X_INTERFACE_INFO OF bram_we_in: SIGNAL IS "xilinx.com:interface:bram:1
 COMPONENT fft_lab5
   PORT (
     aclk : IN STD_LOGIC;
-    s_axis_config_tdata : IN STD_LOGIC_VECTOR(15 DOWNTO 0);
+    s_axis_config_tdata : IN STD_LOGIC_VECTOR(7 DOWNTO 0);
     s_axis_config_tvalid : IN STD_LOGIC;
     s_axis_config_tready : OUT STD_LOGIC;
     s_axis_data_tdata : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
     s_axis_data_tvalid : IN STD_LOGIC;
     s_axis_data_tready : OUT STD_LOGIC;
     s_axis_data_tlast : IN STD_LOGIC;
-    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     m_axis_data_tvalid : OUT STD_LOGIC;
     m_axis_data_tready : IN STD_LOGIC;
     m_axis_data_tlast : OUT STD_LOGIC;
@@ -61,7 +61,7 @@ COMPONENT fft_lab5
     event_tlast_missing : OUT STD_LOGIC;
     event_status_channel_halt : OUT STD_LOGIC;
     event_data_in_channel_halt : OUT STD_LOGIC;
-    event_data_out_channel_halt : OUT STD_LOGIC
+    event_data_out_channel_halt : OUT STD_LOGIC 
   );
 END COMPONENT;
 
@@ -71,14 +71,14 @@ COMPONENT fft_result_ram
     ena : IN STD_LOGIC;
     wea : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
     addra : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
-    dina : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
-    douta : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    dina : IN STD_LOGIC_VECTOR(63 DOWNTO 0);
+    douta : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     clkb : IN STD_LOGIC;
     enb : IN STD_LOGIC;
     web : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
-    addrb : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
+    addrb : IN STD_LOGIC_VECTOR(12 DOWNTO 0);
     dinb : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
-    doutb : OUT STD_LOGIC_VECTOR(31 DOWNTO 0)
+    doutb : OUT STD_LOGIC_VECTOR(31 DOWNTO 0) 
   );
 END COMPONENT;
 
@@ -92,9 +92,10 @@ signal rd_data_cnt : natural; -- licznik wpisanych s��w wyniku
 signal RESULT_WR: STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 signal processing_start, proc_working_reg, PROC_FINISHED: std_logic;
 
-signal RESULT_DATA, tmp_dcnt : STD_LOGIC_VECTOR(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal RESULT_DATA, fft_dout: STD_LOGIC_VECTOR(63 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal tmp_dcnt: std_logic_vector(31 downto 0);
 signal proc_working: std_logic;
-signal fft_dout, fft_din: std_logic_vector(31 downto 0) ;
+signal fft_din: std_logic_vector(31 downto 0) ;
 signal start_proc: std_logic;
 signal src_rd, fft_rdy, acc_ready: std_logic;
 signal processing_triggedred: boolean;
@@ -104,6 +105,7 @@ signal result_cnt : std_logic_vector(15 downto 0);
 signal wr_ptr_data, rd_ptr_data: std_logic_vector(11 downto 0);
 signal dout_data_ram: std_logic_vector(31 downto 0);
 signal wr_data_cnt: std_logic_vector(15 downto 0);
+signal s_magnitude: std_logic_vector(15 downto 0);
 
 -- Sygnały do sterowania pamięcią wyjściową
 signal wr_ptr_result: std_logic_vector(11 downto 0);
@@ -150,7 +152,7 @@ port map(
     clkb => clk,
     enb => '1',
     web => bram_we_in,
-    addrb => bram_addr_in(13 downto 2),
+    addrb => bram_addr_in(14 downto 2),
     dinb => bram_din_in,
     doutb => bram_dout_out
 );
@@ -160,7 +162,7 @@ wr_ptr_result <= result_cnt(11 downto 0);
 blok_fft : fft_lab5
   PORT MAP (
     aclk => CLK,
-    s_axis_config_tdata => X"0000",
+    s_axis_config_tdata => (others => '0'),
     s_axis_config_tvalid => '0',
     s_axis_config_tready => open,
     
@@ -185,17 +187,16 @@ port map(
   clk => '0',
   in_re => fft_dout(15 downto 0),
   in_im => fft_dout(31 downto 16),
-  mag_out => result_data(15 downto 0)
+  mag_out => s_magnitude
 );
 
-result_data(31 downto 16) <= x"0000";
+result_data <= fft_dout;
 
 cycle_counter: process(rst, clk) 
 begin
     if rst = '1' then
         result_cnt <= (others => '0');
         wr_data_cnt <= (others => '0');
-        acc_ready <= '1';
     elsif rising_edge(clk) then
       -- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
       if result_wr='1' and proc_working = '1' then
@@ -206,18 +207,21 @@ begin
 
       -- Zliczanie liczby wpisanych słów danych i adresowanie pamięci
       if wr_data_cnt < 4096 then
-        acc_ready <= '1';
         if axis_tvalid = '1' and fft_rdy = '1' then
           wr_data_cnt <= wr_data_cnt + 1;
         end if;
-      else
-        acc_ready <= '0';
       end if;
       if cpu_copied_result = '1' then
         wr_data_cnt <= (others => '0');
         result_cnt <= (others => '0');
       end if;
     end if;
+
+    -- if wr_data_cnt < 4096 and (PROC_WORKING = '1') then
+    --   acc_ready <= '1';
+    -- else
+    --   acc_ready <= '0';
+    -- end if;
 
     if PROC_FINISHED = '1' then
       processing_triggedred <= false;
@@ -280,6 +284,7 @@ if RST='1' then -- zerowanie automatu
   stan_alg <= IDLE; 
     PROC_WORKING<='0';
     rd_data_cnt<=0;
+    acc_ready <= '0';
 --	SRC_RD <= '0';
 --	RESULT_DATA <= x"0000";
 --	RESULT_WR<='0';
@@ -287,12 +292,14 @@ elsif rising_edge(clk) then
 	
    if stan_alg=IDLE then -- oczekiwanie na sygna� START dla algorytmu		
 		if START_PROC='1' then -- Uruchomienie p�tli algorytmu	
+        acc_ready <= '1';
         PROC_WORKING<='1'; -- sygnalizacja dzia�ania algorytmu
 				rd_data_cnt<=0;
 --				SRC_RD <= '1'; 
 				stan_alg<=RD_DAT; 
 		else	-- oczekiwanie na sygna� START w bezczynno�ci
-				PROC_WORKING<='0';
+				acc_ready <= '0';
+        PROC_WORKING<='0';
 --				SRC_RD <= '0';
 --				RESULT_WR<='0';
 		end if;
@@ -303,6 +310,7 @@ elsif rising_edge(clk) then
 --		RESULT_WR<='1'; -- w nast. cyklu zegara nast�pi wpis s�owa RESULT_DATA do pami�ci wynik�w		
 --	elsif stan_alg=WR_DAT then -- Wpisanie s�owa do pami�ci wynik�w		
 --			RESULT_WR<='0'; -- ju� dokonano wpisu s�owa do pami�ci wynik�w
+      acc_ready <= '1';
       if RESULT_WR='1' then-- je�li dokonano wpisu s�owa do pami�ci wynik�w:			
 			if rd_data_cnt=4095 then -- czy koniec pracy algorytmu?			 	
 			         stan_alg<=IDLE;
@@ -314,7 +322,8 @@ elsif rising_edge(clk) then
 			end if; -- if rd_data_cnt
 		 end if;-- RESULT_WR	
 		
-	else 
+	else
+    acc_ready <= '0'; 
     stan_alg <= IDLE;
 	end if; -- stan
 	

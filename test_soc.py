@@ -9,6 +9,7 @@ fs = gen_signals.fs
 fpga = rimlib.rim_module("/dev/ttyACM0")
 for i in range(4):
     print('Waiting for fft')
+    fpga.start_fft_computation()
     rdy = fpga.wait_for_fft()
     for k in range(4):
         print('Reading result from FPGA')
