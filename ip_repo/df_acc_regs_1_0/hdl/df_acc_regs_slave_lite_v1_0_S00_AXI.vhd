@@ -147,6 +147,8 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 	 --State machine variables
 	signal state_read : std_logic_vector(1 downto 0);
 	signal state_write: std_logic_vector(1 downto 0); 
+
+	signal processing_start: std_logic;
 begin
 	-- I/O Connections assignments
 
@@ -413,7 +415,16 @@ begin
 	 (others => '0');
 
 	-- Add user logic here
-	cpu_copied_result <= slv_reg0(0);
+	process(S_AXI_ACLK) is begin
+		if rising_edge(S_AXI_ACLK) then
+			if S_AXI_ARESETN = '0' then
+				processing_start <= '0';
+			else
+				processing_start <= slv_reg0(0);
+			end if;
+		end if;
+	end process;
+	cpu_copied_result <= processing_start or slv_reg0(0);
 	-- User logic ends
 
 end arch_imp;
