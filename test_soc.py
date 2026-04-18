@@ -26,16 +26,7 @@ for i in range(4):
         for j in range(0, len(data), 4):
             spectrum.append(struct.unpack('f', data[j:j+4])[0])
 
-        print('Reading phase from FPGA')
-        data = fpga.get_fft_result(k, 'phase')
-        phase = []
-        for j in range(0, len(data), 4):
-            phase.append(struct.unpack('f', data[j:j+4])[0])
-
         freq = np.fft.fftfreq(4096, d=1/fs)
-
-        hw_spectrum = np.array(spectrum)
-        phase_cleaned = np.where(hw_spectrum > 1e-2, phase, 0)
 
         # Plotting the spectrum
         plt.figure()
