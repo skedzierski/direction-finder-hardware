@@ -26,7 +26,7 @@ entity accelerator_with_bram is
     -- Accelerator control signals
     proc_finished_o: out std_logic;
     cpu_copied_result: in std_logic;
-    finder_max_val_o: out std_logic_vector(15 downto 0);
+    finder_max_val_o: out std_logic_vector(31 downto 0);
     finder_max_addr_o: out std_logic_vector(11 downto 0);
 
     led_out: out std_logic
@@ -117,13 +117,12 @@ signal s_led_out: std_logic;
 
 -- Sygnały modułu znajdującego prążki
 signal s_magnitude: std_logic_vector(31 downto 0);
--- signal finder_data_valid: std_logic;
--- signal finder_max_val: std_logic_vector(15 downto 0);
--- signal finder_max_addr: std_logic_vector(11 downto 0);
+signal finder_max_val: std_logic_vector(31 downto 0);
+signal finder_max_addr: std_logic_vector(11 downto 0);
 
 --Moduł znajdujący prążki wprowadza opóźnienie wynoszące DELAY_LEN cykli zegara
 --dlatego trzeba opóźnić sygnał o tyle cykli sygnał PROC_FINISHED
-constant DELAY_LEN: integer := 3;
+constant DELAY_LEN: integer := 6;
 signal delay: std_logic_vector(0 to DELAY_LEN-1);
 
 
@@ -211,11 +210,17 @@ begin
         result_cnt <= (others => '0');
         wr_data_cnt <= (others => '0');
         acc_ready <= '0';
+        finder_max_val <= (others => '0');
+        finder_max_addr <= (others => '0');
   elsif rising_edge(clk) then
     -- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)
     if result_wr='1' and proc_working = '1' then
       if result_cnt/=X"FFFF" then -- licznik result_cnt zlicza tylko do 64k !
           result_cnt <= result_cnt + 1;
+          if s_magnitude > finder_max_val then
+            finder_max_val <= s_magnitude;
+            finder_max_addr <= wr_ptr_result;
+          end if;
       end if;
     elsif cpu_copied_result = '1' then
       result_cnt <= (others => '0');	
@@ -239,6 +244,8 @@ begin
 end process;
 
 processing_start <= cpu_copied_result;
+finder_max_addr_o <= finder_max_addr;
+finder_max_val_o <= finder_max_val;
 
 handshake: process(clk, rst)
 begin
