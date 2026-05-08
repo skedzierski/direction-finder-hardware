@@ -1,11 +1,13 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use ieee.math_real.all;
+use work.acc_pkg.all;
 
 entity df_acc_regs is
 	generic (
 		-- Users to add parameters here
-	
+		THRESHOLDS_N: natural := 4;
 		-- User parameters ends
 		-- Do not modify the parameters beyond this line
 
@@ -16,19 +18,13 @@ entity df_acc_regs is
 	);
 	port (
 		-- Users to add ports here
-		cpu_copied_result: out std_logic;
+		cpu_trigger_proc: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
 		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(31 downto 0);
-		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(31 downto 0);
-		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(31 downto 0);
-		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(31 downto 0);
-		mag3_index_in : in std_logic_vector(11 downto 0);
-
+		thresholds_o: out slv32_array(0 to THRESHOLDS_N-1);
+		fft_threshold_sample_i: in slv64_array(0 to THRESHOLDS_N-1);
+		fft_max_sample_i: in std_logic_vector(63 downto 0);
 
 
 		-- User ports ends
@@ -66,25 +62,20 @@ architecture arch_imp of df_acc_regs is
 	component df_acc_regs_slave_lite_v1_0_S00_AXI is
 		generic (
 		C_S_AXI_DATA_WIDTH	: integer	:= 32;
-		C_S_AXI_ADDR_WIDTH	: integer	:= 4
+		THRESHOLDS_N : integer := 4
 		);
 		port (
-		cpu_copied_result: out std_logic;
+		cpu_trigger_proc: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
 		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(31 downto 0);
-		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(31 downto 0);
-		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(31 downto 0);
-		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(31 downto 0);
-		mag3_index_in : in std_logic_vector(11 downto 0);
+		thresholds_o: out slv32_array(0 to THRESHOLDS_N-1);
+		fft_threshold_sample_i: in slv64_array(0 to THRESHOLDS_N-1);
+		fft_max_sample_i: in std_logic_vector(63 downto 0);
 
 		S_AXI_ACLK	: in std_logic;
 		S_AXI_ARESETN	: in std_logic;
-		S_AXI_AWADDR	: in std_logic_vector(C_S_AXI_ADDR_WIDTH-1 downto 0);
+		S_AXI_AWADDR	: in std_logic_vector(bit_width(4 + 3*THRESHOLDS_N*4)-1 downto 0);
 		S_AXI_AWPROT	: in std_logic_vector(2 downto 0);
 		S_AXI_AWVALID	: in std_logic;
 		S_AXI_AWREADY	: out std_logic;
@@ -95,7 +86,7 @@ architecture arch_imp of df_acc_regs is
 		S_AXI_BRESP	: out std_logic_vector(1 downto 0);
 		S_AXI_BVALID	: out std_logic;
 		S_AXI_BREADY	: in std_logic;
-		S_AXI_ARADDR	: in std_logic_vector(C_S_AXI_ADDR_WIDTH-1 downto 0);
+		S_AXI_ARADDR	: in std_logic_vector(bit_width(4 + 3*THRESHOLDS_N*4)-1 downto 0);
 		S_AXI_ARPROT	: in std_logic_vector(2 downto 0);
 		S_AXI_ARVALID	: in std_logic;
 		S_AXI_ARREADY	: out std_logic;
@@ -112,21 +103,16 @@ begin
 df_acc_regs_slave_lite_v1_0_S00_AXI_inst : df_acc_regs_slave_lite_v1_0_S00_AXI
 	generic map (
 		C_S_AXI_DATA_WIDTH	=> C_S00_AXI_DATA_WIDTH,
-		C_S_AXI_ADDR_WIDTH	=> C_S00_AXI_ADDR_WIDTH
+		THRESHOLDS_N => THRESHOLDS_N
 	)
 	port map (
-		cpu_copied_result => cpu_copied_result,
+		cpu_trigger_proc => cpu_trigger_proc,
 		acc_rdy 		=> acc_rdy,
 		fifo_empty		=> fifo_empty,
-		mag0_in			=> mag0_in,
-		mag1_in			=> mag1_in,
-		mag2_in			=> mag2_in,
-		mag3_in			=> mag3_in,
 
-		mag0_index_in   => mag0_index_in,
-		mag1_index_in	=> mag1_index_in,
-		mag2_index_in	=> mag2_index_in,
-		mag3_index_in	=> mag3_index_in,
+		thresholds_o	=> thresholds_o,
+		fft_threshold_sample_i => fft_threshold_sample_i,
+		fft_max_sample_i => fft_max_sample_i,
 
 		S_AXI_ACLK		=> s00_axi_aclk,
 		S_AXI_ARESETN	=> s00_axi_aresetn,

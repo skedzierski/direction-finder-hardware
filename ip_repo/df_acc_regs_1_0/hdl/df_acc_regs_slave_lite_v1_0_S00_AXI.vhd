@@ -1,33 +1,29 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use ieee.math_real.all;
+
+use work.acc_pkg.all;
 
 entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 	generic (
 		-- Users to add parameters here
-
+		THRESHOLDS_N : integer := 4;
 		-- User parameters ends
 		-- Do not modify the parameters beyond this line
 
 		-- Width of S_AXI data bus
-		C_S_AXI_DATA_WIDTH	: integer	:= 32;
-		-- Width of S_AXI address bus
-		C_S_AXI_ADDR_WIDTH	: integer	:= 6
+		C_S_AXI_DATA_WIDTH	: integer	:= 32
 	);
 	port (
 		-- Users to add ports here
-		cpu_copied_result: out std_logic;
+		cpu_trigger_proc: out std_logic;
 		acc_rdy: in std_logic_vector(3 downto 0);
 		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(31 downto 0);
-		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(31 downto 0);
-		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(31 downto 0);
-		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(31 downto 0);
-		mag3_index_in : in std_logic_vector(11 downto 0);
+		thresholds_o: out slv32_array(0 to THRESHOLDS_N-1);
+		fft_threshold_sample_i: in slv64_array(0 to THRESHOLDS_N-1);
+		fft_max_sample_i: in std_logic_vector(63 downto 0);
 		-- User ports ends
 		-- Do not modify the ports beyond this line
 
@@ -36,7 +32,7 @@ entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 		-- Global Reset Signal. This Signal is Active LOW
 		S_AXI_ARESETN	: in std_logic;
 		-- Write address (issued by master, acceped by Slave)
-		S_AXI_AWADDR	: in std_logic_vector(C_S_AXI_ADDR_WIDTH-1 downto 0);
+		S_AXI_AWADDR	: in std_logic_vector(bit_width(4 + 3*THRESHOLDS_N*4)-1 downto 0);
 		-- Write channel Protection type. This signal indicates the
     		-- privilege and security level of the transaction, and whether
     		-- the transaction is a data access or an instruction access.
@@ -69,7 +65,7 @@ entity df_acc_regs_slave_lite_v1_0_S00_AXI is
     		-- can accept a write response.
 		S_AXI_BREADY	: in std_logic;
 		-- Read address (issued by master, acceped by Slave)
-		S_AXI_ARADDR	: in std_logic_vector(C_S_AXI_ADDR_WIDTH-1 downto 0);
+		S_AXI_ARADDR	: in std_logic_vector(bit_width(4 + 3*THRESHOLDS_N*4)-1 downto 0);
 		-- Protection type. This signal indicates the privilege
     		-- and security level of the transaction, and whether the
     		-- transaction is a data access or an instruction access.
@@ -96,6 +92,8 @@ end df_acc_regs_slave_lite_v1_0_S00_AXI;
 
 architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 
+	constant C_S_AXI_ADDR_WIDTH : integer := integer(ceil(log2(real((4 + 3*THRESHOLDS_N)*4))));
+
 	-- AXI4LITE signals
 	signal axi_awaddr	: std_logic_vector(C_S_AXI_ADDR_WIDTH-1 downto 0);
 	signal axi_awready	: std_logic;
@@ -109,7 +107,7 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 
 	ATTRIBUTE MARK_DEBUG : STRING;
 	-- ATTRIBUTE MARK_DEBUG OF S_AXI_WVALID : SIGNAL IS "true";
-	-- ATTRIBUTE MARK_DEBUG OF cpu_copied_result : SIGNAL IS "true";
+	-- ATTRIBUTE MARK_DEBUG OF cpu_trigger_proc : SIGNAL IS "true";
 	
 
 	-- Example-specific design signals
@@ -122,21 +120,20 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 	------------------------------------------------
 	---- Signals for user logic register space example
 	--------------------------------------------------
-	---- Number of Slave Registers 10
-	signal slv_reg0	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg1	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg2	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg3	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg4	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg5	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg6	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg7	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg8	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
-	signal slv_reg9	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
+	---- Number of Slave Registers 3+2*THRESHOLDS_N
+	signal ctrl_reg	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
+	signal status_reg	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
+	signal fft_max_sample_l_reg	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
+	signal fft_max_sample_h_reg	:std_logic_vector(C_S_AXI_DATA_WIDTH-1 downto 0);
+
+	signal threshold_regs: slv32_array(0 to THRESHOLDS_N-1);
+	signal fft_threshold_sample_regs_l: slv32_array(0 to THRESHOLDS_N-1);
+	signal fft_threshold_sample_regs_h: slv32_array(0 to THRESHOLDS_N-1);
+
 
 	signal byte_index	: integer;
 
-	 signal mem_logic  : std_logic_vector(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB);
+	 signal mem_logic, mem_read_logic  : std_logic_vector(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB);
 
 	 --State machine local parameters
 	constant Idle : std_logic_vector(1 downto 0) := "00";
@@ -160,6 +157,7 @@ begin
 	S_AXI_RRESP	<= axi_rresp;
 	S_AXI_RVALID	<= axi_rvalid;
 	mem_logic     <= S_AXI_AWADDR(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB) when (S_AXI_AWVALID = '1') else axi_awaddr(ADDR_LSB + OPT_MEM_ADDR_BITS downto ADDR_LSB);
+	mem_read_logic <= axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB);
 
 	-- Implement Write state machine
 	-- Outstanding write transactions are not supported by the slave i.e., master should assert bready to receive response on or before it starts sending the new transaction
@@ -234,126 +232,94 @@ begin
 	begin
 	  if rising_edge(S_AXI_ACLK) then 
 	    if S_AXI_ARESETN = '0' then
-	      slv_reg0 <= (others => '0');
-	      slv_reg1 <= (others => '0');
-	      slv_reg2 <= (others => '0');
-	      slv_reg3 <= (others => '0');
-	      slv_reg4 <= (others => '0');
-	      slv_reg5 <= (others => '0');
-	      slv_reg6 <= (others => '0');
-	      slv_reg7 <= (others => '0');
-	      slv_reg8 <= (others => '0');
-	      slv_reg9 <= (others => '0');
+	      ctrl_reg <= (others => '0');
+	      status_reg <= (others => '0');
+	      fft_max_sample_l_reg <= (others => '0');
+	      fft_max_sample_h_reg <= (others => '0');
+
 	    else
 	      if (S_AXI_WVALID = '1') then
-	          case (mem_logic) is
-	          when x"0" =>
+	          case to_integer(unsigned(mem_logic)) is
+	          when 0 =>
 	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
 	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
 	                -- Respective byte enables are asserted as per write strobes                   
 	                -- slave registor 0
-	                slv_reg0(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+	                ctrl_reg(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
 	              end if;
 	            end loop;
-	          when x"1" =>
+	          when 1 =>
 	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
 	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
 	                -- Respective byte enables are asserted as per write strobes                   
 	                -- slave registor 1
-	                slv_reg1(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+	                status_reg(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
 	              end if;
 	            end loop;
-	          when x"2" =>
+	          when 2 =>
 	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
 	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
 	                -- Respective byte enables are asserted as per write strobes                   
 	                -- slave registor 2
-	                slv_reg2(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+	                fft_max_sample_l_reg(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
 	              end if;
 	            end loop;
-	          when x"3" =>
+	          when 3 =>
 	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
 	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
 	                -- Respective byte enables are asserted as per write strobes                   
 	                -- slave registor 3
-	                slv_reg3(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+	                fft_max_sample_h_reg(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
 	              end if;
 	            end loop;
+	          when 4 to 4*THRESHOLDS_N-1 =>
+							for ii in 0 to THRESHOLDS_N-1 loop
+								if mem_logic = std_logic_vector(to_unsigned(ii+4, mem_logic'length)) then
+									for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
+										if ( S_AXI_WSTRB(byte_index) = '1' ) then
+											-- Respective byte enables are asserted as per write strobes                   
+											-- slave registor 3
+											threshold_regs(ii)(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+										end if;
+									end loop;
+								elsif mem_logic = std_logic_vector(to_unsigned(2*ii+THRESHOLDS_N+4, mem_logic'length)) then
+									for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
+										if ( S_AXI_WSTRB(byte_index) = '1' ) then
+											-- Respective byte enables are asserted as per write strobes                   
+											-- slave registor 3
+											fft_threshold_sample_regs_l(ii)(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+										end if;
+									end loop;
+								elsif mem_logic = std_logic_vector(to_unsigned(2*(ii+1)+THRESHOLDS_N+4-1, mem_logic'length)) then
+									for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
+										if ( S_AXI_WSTRB(byte_index) = '1' ) then
+											-- Respective byte enables are asserted as per write strobes                   
+											-- slave registor 3
+											fft_threshold_sample_regs_h(ii)(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
+										end if;
+									end loop;
+								end if;
+							end loop;
+						when others =>
+							ctrl_reg <= ctrl_reg;
+							status_reg <= status_reg;
+							fft_max_sample_l_reg <= fft_max_sample_l_reg;
+							fft_max_sample_h_reg <= fft_max_sample_h_reg;
+							threshold_regs <= threshold_regs;
+							fft_threshold_sample_regs_l <= fft_threshold_sample_regs_l;
+							fft_threshold_sample_regs_h <= fft_threshold_sample_regs_h; 
 
-						when x"4" =>
-	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
-	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
-	                -- Respective byte enables are asserted as per write strobes                   
-	                -- slave registor 3
-	                slv_reg4(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
-	              end if;
-	            end loop;
-						when x"5" =>
-	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
-	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
-	                -- Respective byte enables are asserted as per write strobes                   
-	                -- slave registor 3
-	                slv_reg5(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
-	              end if;
-	            end loop;
-						when x"6" =>
-	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
-	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
-	                -- Respective byte enables are asserted as per write strobes                   
-	                -- slave registor 3
-	                slv_reg6(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
-	              end if;
-	            end loop;
-						when x"7" =>
-	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
-	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
-	                -- Respective byte enables are asserted as per write strobes                   
-	                -- slave registor 3
-	                slv_reg7(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
-	              end if;
-	            end loop;
-						when x"8" =>
-	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
-	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
-	                -- Respective byte enables are asserted as per write strobes                   
-	                -- slave registor 3
-	                slv_reg8(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
-	              end if;
-	            end loop;
-						when x"9" =>
-	            for byte_index in 0 to (C_S_AXI_DATA_WIDTH/8-1) loop
-	              if ( S_AXI_WSTRB(byte_index) = '1' ) then
-	                -- Respective byte enables are asserted as per write strobes                   
-	                -- slave registor 3
-	                slv_reg9(byte_index*8+7 downto byte_index*8) <= S_AXI_WDATA(byte_index*8+7 downto byte_index*8);
-	              end if;
-	            end loop;
-	          when others =>
-	            slv_reg0 <= slv_reg0;
-	            slv_reg1 <= slv_reg1;
-	            slv_reg2 <= slv_reg2;
-	            slv_reg3 <= slv_reg3;
-	            slv_reg4 <= slv_reg4;
-	            slv_reg5 <= slv_reg5;
-	            slv_reg6 <= slv_reg6;
-	            slv_reg7 <= slv_reg7;
-	            slv_reg8 <= slv_reg8;
-	            slv_reg9 <= slv_reg9;
-	        end case;
-				else
-					slv_reg0 <= (others => '0');
+	        	end case;
+		  	else
+					ctrl_reg <= (others => '0');
 					
-					slv_reg2 <= mag0_in;
-					slv_reg3 <= x"00000" & mag0_index_in;
+					fft_max_sample_l_reg <= fft_max_sample_i(31 downto 0);
+					fft_max_sample_h_reg <= fft_max_sample_i(63 downto 32);
 
-					slv_reg4 <= mag1_in;
-					slv_reg5 <= x"00000" & mag1_index_in;
-
-					slv_reg6 <= mag2_in;
-					slv_reg7 <= x"00000" & mag2_index_in;
-
-					slv_reg8 <= mag3_in;
-					slv_reg9 <= x"00000" & mag3_index_in;
+					for ii in 0 to THRESHOLDS_N-1 loop
+						fft_threshold_sample_regs_l(ii) <= fft_threshold_sample_i(ii)(31 downto 0);
+						fft_threshold_sample_regs_h(ii) <= fft_threshold_sample_i(ii)(63 downto 32);
+					end loop;
 	      end if;
 	    end if;
 	  end if;                   
@@ -402,17 +368,33 @@ begin
 	       end if;                                                   
 	  end process;                                          
 	-- Implement memory mapped register select and read logic generation
-	 S_AXI_RDATA <= slv_reg0 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"0" ) else 
-	 x"f00000" & "000" & (not fifo_empty) & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"1" ) else 
-	 slv_reg2 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"2" ) else 
-	 slv_reg3 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"3" ) else
-	 slv_reg4 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"4" ) else 
-	 slv_reg5 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"5" ) else 
-	 slv_reg6 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"6" ) else 
-	 slv_reg7 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"7" ) else 
-	 slv_reg8 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"8" ) else 
-	 slv_reg9 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"9" ) else 
-	 (others => '0');
+	read_logic: process(axi_araddr, threshold_regs, fft_threshold_sample_regs_l, fft_threshold_sample_regs_h, ctrl_reg, fifo_empty, acc_rdy, fft_max_sample_l_reg, fft_max_sample_h_reg)
+	begin
+		case to_integer(unsigned(mem_read_logic)) is
+		
+			when 0 =>
+				S_AXI_RDATA <= ctrl_reg;
+			when 1 =>
+				S_AXI_RDATA <= x"f00000" & "000" & (not fifo_empty) & acc_rdy;
+			when 2 =>
+				S_AXI_RDATA <= fft_max_sample_l_reg;	
+			when 3 =>
+				S_AXI_RDATA <= fft_max_sample_h_reg;
+			when 4 to 4*THRESHOLDS_N-1 =>
+				S_AXI_RDATA <= (others => '0');
+				for ii in 0 to THRESHOLDS_N-1 loop
+					if (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = std_logic_vector(to_unsigned(ii+4, C_S_AXI_ADDR_WIDTH-ADDR_LSB))) then
+						S_AXI_RDATA <= threshold_regs(ii);
+					elsif (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = std_logic_vector(to_unsigned(2*ii+THRESHOLDS_N+4, C_S_AXI_ADDR_WIDTH-ADDR_LSB))) then
+						S_AXI_RDATA <= fft_threshold_sample_regs_l(ii);
+					elsif (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = std_logic_vector(to_unsigned(2*(ii+1)+THRESHOLDS_N+4-1, C_S_AXI_ADDR_WIDTH-ADDR_LSB))) then
+						S_AXI_RDATA <= fft_threshold_sample_regs_h(ii);
+					end if; 
+				end loop;
+			when others =>
+			S_AXI_RDATA <= (others => '0');
+		end case;
+	end process;
 
 	-- Add user logic here
 	process(S_AXI_ACLK) is begin
@@ -420,11 +402,12 @@ begin
 			if S_AXI_ARESETN = '0' then
 				processing_start <= '0';
 			else
-				processing_start <= slv_reg0(0);
+				processing_start <= ctrl_reg(0);
 			end if;
 		end if;
 	end process;
-	cpu_copied_result <= processing_start or slv_reg0(0);
+	cpu_trigger_proc <= processing_start or ctrl_reg(0);
+	thresholds_o <= threshold_regs;
 	-- User logic ends
 
 end arch_imp;
