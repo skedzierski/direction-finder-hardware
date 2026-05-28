@@ -43,10 +43,10 @@ def main():
         # Plotting the spectrum
         plt.figure()
         plt.plot(freq, np.abs(fft_result))
-        plt.title(f'FFT sygnału S{index}')
-        plt.xlabel('Częstotliwość [Hz]')
-        plt.ylabel('Amplituda')
-        plt.savefig(f'spectra/pc_fft{index}.svg', format='svg')
+        plt.xlabel('f [Hz]')
+        plt.ylabel('|X(f)|')
+        plt.grid(True, linestyle='--', alpha=0.7)
+        plt.savefig(f'spectra_pc/pc_fft{index}.png', format='png')
 
         print('Inserting imaginary part to signal')
         for i in range(0, 2*len(s), 2):
