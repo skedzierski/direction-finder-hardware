@@ -125,7 +125,9 @@ class rim_module:
         azimuth = []
         perf = []
         end_seq = None
+        cn = 0
         while end_seq != '[]':
+            cn += 1
             data = self.ser.read(8)
             end_seq = data[0:2]
             azimuth_data = data[0:4]
@@ -133,6 +135,8 @@ class rim_module:
             try:
                 end_seq = end_seq.decode()
             except:
+                pass
+            if end_seq != '[]':
                 azimuth.append(struct.unpack('f', azimuth_data))
                 perf.append(struct.unpack('I', perf_data)[0]/1000.0)
         return (azimuth, perf)
