@@ -5,34 +5,41 @@ import rimlib
 import numpy as np
 import gen_signals
 
+def get_result(k, kind='amplitude'):
+    print('Reading spectrum from FPGA')
+    data = fpga.get_fft_result(k, kind)
+
+    print('Plotting fft from FPGA')
+    result = []
+    for j in range(0, len(data), 4):
+        result.append(struct.unpack('f', data[j:j+4])[0])
+    return result
+
+def plot_result(data, kind='amplitude'):
+    freq = np.fft.fftfreq(4096, d=1/fs)
+
+    # Plotting the spectrum
+    plt.figure()
+    plt.plot(freq / 2e6, data)
+    plt.title(f'FFT sygnału S{i} z FPGA')
+    plt.xlabel('Częstotliwość [MHz]')
+    plt.ylabel('Amplituda')
+    plt.savefig(f'spectra/fpga_fft{i}{k}.svg', format='svg')
+
 banner = """##################
 SoC result receiver
 ##################
 """
 print(banner)
 
-fs = gen_signals.fs
+fs = 2e6
 fpga = rimlib.rim_module("/dev/ttyACM0")
 for i in range(4):
     print('Waiting for fft')
     fpga.start_fft_computation()
     rdy = fpga.wait_for_fft()
     for k in range(4):
-        print('Reading spectrum from FPGA')
-        data = fpga.get_fft_result(k, 'amplitude')
+        data = get_result(k)
+        plot_result(data)
 
-        print('Plotting fft from FPGA')
-        spectrum = []
-        for j in range(0, len(data), 4):
-            spectrum.append(struct.unpack('f', data[j:j+4])[0])
-
-        freq = np.fft.fftfreq(4096, d=1/fs)
-
-        # Plotting the spectrum
-        plt.figure()
-        plt.plot(freq, spectrum)
-        plt.title(f'FFT sygnału S{i} z FPGA')
-        plt.xlabel('Częstotliwość [Hz]')
-        plt.ylabel('Amplituda')
-        plt.savefig(f'spectra/fpga_fft{i}{k}.svg', format='svg')
     fpga.print_summary()
