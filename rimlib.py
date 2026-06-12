@@ -119,6 +119,37 @@ class rim_module:
         self.summary.insert(bank, summary)
         return data
     
+    def get_energy(self):
+        command = ':E\0\0\0'
+        self.ser.write(command.encode('ascii'))
+        energy_north = []
+        energy_south = []
+        energy_east = []
+        energy_west = []
+
+        end_seq = None
+        cn = 0
+        while end_seq != '[]':
+            cn += 1
+            data = self.ser.read(16)
+            end_seq = data[0:2]
+            energy_data_north = data[0:4]
+            energy_data_south = data[4:8]
+            energy_data_east = data[8:12]
+            energy_data_west = data[12:16]
+
+            try:
+                end_seq = end_seq.decode()
+            except:
+                pass
+            if end_seq != '[]':
+                energy_north.append(struct.unpack('f', energy_data_north))
+                energy_south.append(struct.unpack('f', energy_data_south))
+                energy_east.append(struct.unpack('f', energy_data_east))
+                energy_west.append(struct.unpack('f', energy_data_west))
+
+        return (energy_north, energy_south, energy_east, energy_west)
+    
     def track_object(self):
         command = ':DOA\r'
         self.ser.write(command.encode('ascii'))
