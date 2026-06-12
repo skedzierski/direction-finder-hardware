@@ -20,14 +20,16 @@ entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 		acc_rdy: in std_logic_vector(3 downto 0);
 		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(31 downto 0);
 		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(31 downto 0);
 		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(31 downto 0);
 		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(31 downto 0);
 		mag3_index_in : in std_logic_vector(11 downto 0);
+		cfar_scaling_factor : out std_logic_vector(15 downto 0);
+		cfar_modality : out std_logic_vector(1 downto 0);
+		cfar_addr0 : in std_logic_vector(11 downto 0);
+		cfar_addr1 : in std_logic_vector(11 downto 0);
+		cfar_addr2 : in std_logic_vector(11 downto 0);
+		cfar_addr3 : in std_logic_vector(11 downto 0);
 		-- User ports ends
 		-- Do not modify the ports beyond this line
 
@@ -343,17 +345,11 @@ begin
 				else
 					slv_reg0 <= (others => '0');
 					
-					slv_reg2 <= mag0_in;
-					slv_reg3 <= x"00000" & mag0_index_in;
+					slv_reg2 <= x"00" & mag1_index_in & mag0_index_in;
+					slv_reg3 <= x"00" & mag3_index_in & mag2_index_in;
 
-					slv_reg4 <= mag1_in;
-					slv_reg5 <= x"00000" & mag1_index_in;
-
-					slv_reg6 <= mag2_in;
-					slv_reg7 <= x"00000" & mag2_index_in;
-
-					slv_reg8 <= mag3_in;
-					slv_reg9 <= x"00000" & mag3_index_in;
+					slv_reg4 <= x"00" & cfar_addr0 & cfar_addr1;
+					slv_reg5 <= x"00" & cfar_addr3 & cfar_addr2;
 	      end if;
 	    end if;
 	  end if;                   
@@ -425,6 +421,9 @@ begin
 		end if;
 	end process;
 	cpu_copied_result <= processing_start or slv_reg0(0);
+	cfar_modality <= slv_reg6(1 downto 0);
+	cfar_scaling_factor <= slv_reg6(17 downto 2);
+
 	-- User logic ends
 
 end arch_imp;

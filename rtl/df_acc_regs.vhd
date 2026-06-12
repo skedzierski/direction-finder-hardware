@@ -20,15 +20,16 @@ entity df_acc_regs is
 		acc_rdy: in std_logic_vector(3 downto 0);
 		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(31 downto 0);
 		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(31 downto 0);
 		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(31 downto 0);
 		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(31 downto 0);
 		mag3_index_in : in std_logic_vector(11 downto 0);
-
+		cfar_scaling_factor : out std_logic_vector(15 downto 0);
+		cfar_modality : out std_logic_vector(1 downto 0);
+		cfar_addr0 : in std_logic_vector(11 downto 0);
+		cfar_addr1 : in std_logic_vector(11 downto 0);
+		cfar_addr2 : in std_logic_vector(11 downto 0);
+		cfar_addr3 : in std_logic_vector(11 downto 0);
 
 
 		-- User ports ends
@@ -73,14 +74,16 @@ architecture arch_imp of df_acc_regs is
 		acc_rdy: in std_logic_vector(3 downto 0);
 		fifo_empty: in std_logic;
 
-		mag0_in : in std_logic_vector(31 downto 0);
 		mag0_index_in : in std_logic_vector(11 downto 0);
-		mag1_in : in std_logic_vector(31 downto 0);
 		mag1_index_in : in std_logic_vector(11 downto 0);
-		mag2_in : in std_logic_vector(31 downto 0);
 		mag2_index_in : in std_logic_vector(11 downto 0);
-		mag3_in : in std_logic_vector(31 downto 0);
 		mag3_index_in : in std_logic_vector(11 downto 0);
+		cfar_scaling_factor : out std_logic_vector(15 downto 0);
+		cfar_modality : out std_logic_vector(1 downto 0);
+		cfar_addr0 : in std_logic_vector(11 downto 0);
+		cfar_addr1 : in std_logic_vector(11 downto 0);
+		cfar_addr2 : in std_logic_vector(11 downto 0);
+		cfar_addr3 : in std_logic_vector(11 downto 0);
 
 		S_AXI_ACLK	: in std_logic;
 		S_AXI_ARESETN	: in std_logic;
@@ -118,15 +121,18 @@ df_acc_regs_slave_lite_v1_0_S00_AXI_inst : df_acc_regs_slave_lite_v1_0_S00_AXI
 		cpu_copied_result => cpu_copied_result,
 		acc_rdy 		=> acc_rdy,
 		fifo_empty		=> fifo_empty,
-		mag0_in			=> mag0_in,
-		mag1_in			=> mag1_in,
-		mag2_in			=> mag2_in,
-		mag3_in			=> mag3_in,
 
 		mag0_index_in   => mag0_index_in,
 		mag1_index_in	=> mag1_index_in,
 		mag2_index_in	=> mag2_index_in,
 		mag3_index_in	=> mag3_index_in,
+
+		cfar_scaling_factor => cfar_scaling_factor,
+		cfar_modality => cfar_modality,
+		cfar_addr0 => cfar_addr0,
+		cfar_addr1 => cfar_addr1,
+		cfar_addr2 => cfar_addr2,
+		cfar_addr3 => cfar_addr3,
 
 		S_AXI_ACLK		=> s00_axi_aclk,
 		S_AXI_ARESETN	=> s00_axi_aresetn,
