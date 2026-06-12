@@ -129,24 +129,29 @@ class rim_module:
 
         end_seq = None
         cn = 0
-        while end_seq != '[]':
+        while cn < 732:
             cn += 1
             data = self.ser.read(16)
-            end_seq = data[0:2]
             energy_data_north = data[0:4]
             energy_data_south = data[4:8]
             energy_data_east = data[8:12]
             energy_data_west = data[12:16]
+            energy_north.append(struct.unpack('f', energy_data_north))
+            energy_south.append(struct.unpack('f', energy_data_south))
+            energy_east.append(struct.unpack('f', energy_data_east))
+            energy_west.append(struct.unpack('f', energy_data_west))
 
-            try:
-                end_seq = end_seq.decode()
-            except:
-                pass
-            if end_seq != '[]':
-                energy_north.append(struct.unpack('f', energy_data_north))
-                energy_south.append(struct.unpack('f', energy_data_south))
-                energy_east.append(struct.unpack('f', energy_data_east))
-                energy_west.append(struct.unpack('f', energy_data_west))
+        command = 'END'
+        self.ser.write(command.encode('ascii'))
+        data = self.ser.read(16)
+        data = self.ser.read(2)
+        end_seq = data.decode()
+
+        print('-----------------')
+        print(end_seq)
+        print('-----------------')
+
+        assert data.decode() == '[]'
 
         return (energy_north, energy_south, energy_east, energy_west)
     
@@ -155,21 +160,25 @@ class rim_module:
         self.ser.write(command.encode('ascii'))
         azimuth = []
         perf = []
-        end_seq = None
         cn = 0
-        while end_seq != '[]':
+        while cn < 732:
             cn += 1
             data = self.ser.read(8)
-            end_seq = data[0:2]
             azimuth_data = data[0:4]
             perf_data = data[4:8]
-            try:
-                end_seq = end_seq.decode()
-            except:
-                pass
-            if end_seq != '[]':
-                azimuth.append(struct.unpack('f', azimuth_data))
-                perf.append(struct.unpack('I', perf_data)[0]/1000.0)
+            azimuth.append(struct.unpack('f', azimuth_data))
+            perf.append(struct.unpack('I', perf_data)[0]/1000.0)
+        
+        command = 'END'
+        self.ser.write(command.encode('ascii'))
+        data = self.ser.read(2)
+        end_seq = data.decode()
+        print('-----------------')
+        print(end_seq)
+        print('-----------------')
+
+        assert data.decode() == '[]'
+
         return (azimuth, perf)
     
     def read_data_memory(self, bank=0):

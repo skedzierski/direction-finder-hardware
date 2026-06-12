@@ -51,8 +51,8 @@ stem = Path(sys.argv[1]).stem  # Gets "obj_at_deg90"
 plt.savefig(f'azymut/{stem}.svg', format='svg')
 
 plt.figure()
-t = np.linspace(0, 1, len(trajectory))
-plt.plot(t, perf)
+t = np.linspace(0, len(trajectory), len(trajectory)-1)
+plt.plot(t, perf[1:])
 plt.xlabel('n')
 plt.ylabel('t [ms]')
 plt.savefig(f'azymut/{stem}_perf.svg', format='svg')
