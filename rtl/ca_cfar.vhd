@@ -5,7 +5,7 @@ use IEEE.numeric_std.all;
 
 entity cfar is
     generic(
-        REFERENCE_CELLS_NUMBER: natural := 15;
+        REFERENCE_WINDOW_LEN: natural := 6;
         GUARD_CELLS_NUMBER: natural := 1
     );
     port (
@@ -17,7 +17,7 @@ entity cfar is
         axis_tready: out std_logic;
 
         select_modality: in std_logic_vector(1 downto 0);
-        T: in std_logic_vector(31 downto 0);
+        scaling_factor: in std_logic_vector(15 downto 0);
         is_over_threshold: out std_logic;
         passed_valid: out std_logic
     );
@@ -25,21 +25,32 @@ end cfar;
 
 architecture ca_cfar of cfar is
 
-constant REFERENCE_WINDOW_LEN: natural := 2*(REFERENCE_CELLS_NUMBER+GUARD_CELLS_NUMBER)+1;
-type memory_t is array(0 to REFERENCE_WINDOW_LEN-1) of std_logic_vector(31 downto 0);
+constant REFERENCE_CELL_NUMBER: natural := REFERENCE_WINDOW_LEN+1; -- plus one for cell under test
+type memory_t is array(0 to REFERENCE_CELL_NUMBER-1) of std_logic_vector(31 downto 0);
 signal reference_window: memory_t;
 signal reference_window_write_ptr: std_logic_vector(31 downto 0); -- TODO: calculate optimal length
 
-constant MIDDLE_OF_THE_WINDOW: natural := (REFERENCE_WINDOW_LEN-1)/2;
+constant MIDDLE_OF_THE_WINDOW: natural := REFERENCE_CELL_NUMBER/2;
 
 signal s_ready, ace_en, ace_rst: std_logic;
 
 signal sum_l, sum_r, avgof, maxof, minof: std_logic_vector(31 downto 0);
-signal threshold: std_logic_vector(63 downto 0);
+signal threshold: std_logic_vector(47 downto 0);
 signal cell_under_test: std_logic_vector(31 downto 0);
 
 type state_t is (GATHER_WINDOW, SHIFT_WINDOW, SUM, MODALS, THRESHOLD_T, DECISION);
 signal valid_state: state_t := GATHER_WINDOW;
+
+ATTRIBUTE MARK_DEBUG : STRING;
+ATTRIBUTE MARK_DEBUG OF sum_l : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF sum_r : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF avgof : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF maxof : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF minof : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF axis_tdata : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF is_over_threshold : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF passed_valid : SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF cell_under_test : SIGNAL IS "true";
 
 begin
 
@@ -48,12 +59,12 @@ axis_tready <= s_ready;
 gather_input: process(clk, rst)
 begin
     if rst = '1' then
-        for i in 0 to REFERENCE_WINDOW_LEN-1 loop
+        for i in 0 to REFERENCE_CELL_NUMBER-1 loop
             reference_window(i) <= (others => '0');
         end loop;
     elsif rising_edge(clk) then
         if axis_tvalid = '1' and s_ready = '1' then
-            for i in REFERENCE_WINDOW_LEN-1 downto 1 loop
+            for i in REFERENCE_CELL_NUMBER-1 downto 1 loop
                 reference_window(i) <= reference_window(i-1);
             end loop;
             reference_window(0) <= axis_tdata;
@@ -68,7 +79,7 @@ port map(
     clk => clk,
     rst => ace_rst,
     left_arg => reference_window(0),
-    right_arg => reference_window(MIDDLE_OF_THE_WINDOW-1),
+    right_arg => reference_window(MIDDLE_OF_THE_WINDOW-GUARD_CELLS_NUMBER-1),
     enable => ace_en,
     result => sum_l
 );
@@ -77,8 +88,8 @@ ace_r: entity work.ace(rtl)
 port map(
     clk => clk,
     rst => ace_rst,
-    left_arg => reference_window(MIDDLE_OF_THE_WINDOW+GUARD_CELLS_NUMBER),
-    right_arg => reference_window(REFERENCE_WINDOW_LEN-GUARD_CELLS_NUMBER),
+    left_arg => reference_window(MIDDLE_OF_THE_WINDOW+GUARD_CELLS_NUMBER+1),
+    right_arg => reference_window(REFERENCE_CELL_NUMBER-1),
     enable => ace_en,
     result => sum_r
 );
@@ -93,11 +104,11 @@ begin
         if sum_l > sum_r then
             maxof <= sum_l;
             minof <= sum_r;
-        elsif sum_l <= sum_r then
+        else
             maxof <= sum_r;
             minof <= sum_l;
         end if;
-        avgof <= std_logic_vector(unsigned(sum_l + sum_r) srl 1);
+        avgof <= std_logic_vector(signed(sum_l + sum_r) srl 1);
     end if;
 end process;
 
@@ -109,11 +120,11 @@ begin
     elsif rising_edge(clk) then
         case select_modality is
             when "00" =>
-                threshold <= T*avgof;
+                threshold <= scaling_factor*avgof;
             when "01" =>
-                threshold <= T*maxof;
+                threshold <= scaling_factor*maxof;
             when "10" =>
-                threshold <= T*minof;
+                threshold <= scaling_factor*minof;
             when others => null;
         end case;
         if cell_under_test > threshold then
@@ -139,9 +150,9 @@ begin
                 ace_rst <= '0';
                 passed_valid <= '0';
                 s_ready <= '1';
-                if axis_tvalid = '1' and reference_window_write_ptr < REFERENCE_WINDOW_LEN-1 then
+                if axis_tvalid = '1' and reference_window_write_ptr < REFERENCE_CELL_NUMBER-1 then
                     reference_window_write_ptr <= reference_window_write_ptr + 1;
-                elsif reference_window_write_ptr = REFERENCE_WINDOW_LEN-1 then
+                elsif reference_window_write_ptr = REFERENCE_CELL_NUMBER-1 then
                     valid_state <= SUM;
                     ace_en <= '0';
                     s_ready <= '0';

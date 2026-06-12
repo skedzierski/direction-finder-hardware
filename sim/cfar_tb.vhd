@@ -14,6 +14,7 @@ architecture sim of cfar_tb is
     signal valid: std_logic;
     signal ready: std_logic;
     signal is_detected: std_logic;
+    signal data_index: natural;
 
 begin
 
@@ -31,10 +32,15 @@ begin
         rst => rst,
         axim_tdata => amplitude_i,
         axim_tvalid => valid,
-        axim_tready => ready
+        axim_tready => ready,
+        data_index => data_index
     );
 
     dut: entity work.cfar
+    generic map(
+        REFERENCE_WINDOW_LEN => 128,
+        GUARD_CELLS_NUMBER => 32
+    )
     port map(
         clk => clk,
         rst => rst,
@@ -42,7 +48,7 @@ begin
         axis_tvalid => valid,
         axis_tready => ready,
         select_modality => "00",
-        T => x"00000001",
+        scaling_factor => x"0003",
         is_over_threshold => is_detected,
         passed_valid => open
     );
