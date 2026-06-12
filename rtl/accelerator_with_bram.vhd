@@ -29,6 +29,10 @@ entity accelerator_with_bram is
     finder_max_val_o: out std_logic_vector(31 downto 0);
     finder_max_addr_o: out std_logic_vector(11 downto 0);
 
+    cfar_scaling_factor: in std_logic_vector(15 downto 0);
+    cfar_modality: in std_logic_vector(1 downto 0);
+    cfar_addr: out std_logic_vector(11 downto 0);
+
     led_out: out std_logic
   ) ;
 end accelerator_with_bram;
@@ -120,9 +124,14 @@ signal s_magnitude: std_logic_vector(31 downto 0);
 signal finder_max_val: std_logic_vector(31 downto 0);
 signal finder_max_addr: std_logic_vector(11 downto 0);
 
+-- Sygnały modułu cfar
+signal mag_over_threshold, cfar_over_valid: std_logic;
+
+
 --Moduł znajdujący prążki wprowadza opóźnienie wynoszące DELAY_LEN cykli zegara
 --dlatego trzeba opóźnić sygnał o tyle cykli sygnał PROC_FINISHED
-constant DELAY_LEN: integer := 6;
+constant REFERENCE_WINDOW_LEN: natural := 128;
+constant DELAY_LEN: integer := REFERENCE_WINDOW_LEN+1+5;
 signal delay: std_logic_vector(0 to DELAY_LEN-1);
 
 
@@ -202,7 +211,36 @@ port map(
   mag_out => s_magnitude
 );
 
---result_data(31 downto 16) <= x"0000";
+cfar_inst: entity work.cfar
+generic map(
+  REFERENCE_WINDOW_LEN => REFERENCE_WINDOW_LEN,
+  GUARD_CELLS_NUMBER => 32
+)
+port map(
+  clk => clk,
+  rst => rst,
+
+  axis_tdata => s_magnitude,
+  axis_tvalid => '1',
+  axis_tready => open,
+
+  select_modality => cfar_modality,
+  scaling_factor => cfar_scaling_factor,
+
+  is_over_threshold => mag_over_threshold,
+  passed_valid => cfar_over_valid
+);
+
+write_peak_addr: process(clk, rst)
+begin
+  if rst = '1' then
+    cfar_addr <= (others => '0');
+  elsif rising_edge(clk) then
+    if cfar_over_valid = '1' and mag_over_threshold = '1' then
+      cfar_addr <= wr_ptr_result-REFERENCE_WINDOW_LEN;
+    end if;
+  end if;
+end process;
 
 cycle_counter: process(clk, rst) 
 begin
@@ -219,7 +257,7 @@ begin
           result_cnt <= result_cnt + 1;
           if s_magnitude > finder_max_val then
             finder_max_val <= s_magnitude;
-            finder_max_addr <= wr_ptr_result;
+            finder_max_addr <= wr_ptr_result-3;
           end if;
       end if;
     elsif cpu_copied_result = '1' then
