@@ -53,7 +53,16 @@ plt.savefig(f'azymut/{stem}.svg', format='svg')
 plt.figure()
 t = np.linspace(0, len(trajectory), len(trajectory)-1)
 plt.plot(t, perf[1:])
+plt.grid(True, linestyle='--', alpha=0.7)
 plt.xlabel('n')
 plt.ylabel('t [ms]')
 plt.savefig(f'azymut/{stem}_perf.svg', format='svg')
+
+with open(f'azymut/{stem}.txt', 'w') as f:
+    for sample in trajectory:
+        f.write(f"{sample}\n")
+
+with open(f'azymut/{stem}_perf.txt', 'w') as f:
+    for sample in perf:
+        f.write(f"{sample}\n")
 

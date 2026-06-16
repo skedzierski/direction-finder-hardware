@@ -68,3 +68,19 @@ plt.tight_layout()
 stem = Path(sys.argv[1]).stem  # Gets "obj_at_deg90"
 plt.savefig(f'energia/{stem}.svg', format='svg')
 
+with open(f'energia/energia_n_{stem}.txt', 'w') as f:
+    for sample in energy_north:
+        f.write(f"{sample}\n")
+
+with open(f'energia/energia_e_{stem}.txt', 'w') as f:
+    for sample in energy_east:
+        f.write(f"{sample}\n")
+
+with open(f'energia/energia_w_{stem}.txt', 'w') as f:
+    for sample in energy_west:
+        f.write(f"{sample}\n")
+
+with open(f'energia/energia_s_{stem}.txt', 'w') as f:
+    for sample in energy_south:
+        f.write(f"{sample}\n")
+
