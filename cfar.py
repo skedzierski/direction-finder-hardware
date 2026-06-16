@@ -34,7 +34,7 @@ def cfar(data, guard_cells, reference_len, scale):
 
 
 
-with open('plt_data00.txt') as f:
+with open('sim/resources/plt_int_data00.txt') as f:
     data = f.readlines()
 
 data = [float(data) for data in data]
