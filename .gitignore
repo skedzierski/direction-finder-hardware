@@ -4,3 +4,5 @@ fft_uart
 *.svg
 *.pyc
 direction_finder
+azymut
+energia
