@@ -143,15 +143,10 @@ class rim_module:
 
         command = 'END'
         self.ser.write(command.encode('ascii'))
-        data = self.ser.read(16)
         data = self.ser.read(2)
         end_seq = data.decode()
 
-        print('-----------------')
-        print(end_seq)
-        print('-----------------')
-
-        assert data.decode() == '[]'
+        assert end_seq == '[]'
 
         return (energy_north, energy_south, energy_east, energy_west)
     
@@ -173,11 +168,8 @@ class rim_module:
         self.ser.write(command.encode('ascii'))
         data = self.ser.read(2)
         end_seq = data.decode()
-        print('-----------------')
-        print(end_seq)
-        print('-----------------')
 
-        assert data.decode() == '[]'
+        assert end_seq == '[]'
 
         return (azimuth, perf)
     
