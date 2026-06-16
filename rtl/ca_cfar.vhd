@@ -42,15 +42,15 @@ type state_t is (GATHER_WINDOW, SHIFT_WINDOW, SUM, MODALS, THRESHOLD_T, DECISION
 signal valid_state: state_t := GATHER_WINDOW;
 
 ATTRIBUTE MARK_DEBUG : STRING;
-ATTRIBUTE MARK_DEBUG OF sum_l : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF sum_r : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF avgof : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF maxof : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF minof : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF axis_tdata : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF is_over_threshold : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF passed_valid : SIGNAL IS "true";
-ATTRIBUTE MARK_DEBUG OF cell_under_test : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF sum_l : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF sum_r : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF avgof : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF maxof : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF minof : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF axis_tdata : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF is_over_threshold : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF passed_valid : SIGNAL IS "true";
+-- ATTRIBUTE MARK_DEBUG OF cell_under_test : SIGNAL IS "true";
 
 begin
 
