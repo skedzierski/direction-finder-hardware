@@ -27,11 +27,13 @@ entity accelerator_with_bram is
     proc_finished_o: out std_logic;
     cpu_copied_result: in std_logic;
     finder_max_val_o: out std_logic_vector(31 downto 0);
-    finder_max_addr_o: out std_logic_vector(11 downto 0);
+    --finder_max_addr_o: out std_logic_vector(11 downto 0);
 
     cfar_scaling_factor: in std_logic_vector(15 downto 0);
     cfar_modality: in std_logic_vector(1 downto 0);
-    cfar_addr: out std_logic_vector(11 downto 0);
+    --cfar_addr: out std_logic_vector(11 downto 0);
+    threshold_sample_addr: out std_logic_vector(11 downto 0);
+    select_threshold_method: in std_logic;
 
     led_out: out std_logic
   ) ;
@@ -98,7 +100,7 @@ signal rd_data_cnt : natural; -- licznik wpisanych s��w wyniku
 
 -- Sygna�y do komunikacji z algorytmem przetwarzania danych
 signal RESULT_WR: STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
-signal processing_start, proc_working_reg, PROC_FINISHED: std_logic;
+signal processing_start, proc_working_reg, PROC_FINISHED, delay_enable: std_logic;
 
 signal RESULT_DATA, fft_dout : STD_LOGIC_VECTOR(63 downto 0); -- 32-bitowy wynik przys�any z algorytmu
 signal proc_working: std_logic;
@@ -126,6 +128,7 @@ signal finder_max_addr: std_logic_vector(11 downto 0);
 
 -- Sygnały modułu cfar
 signal mag_over_threshold, cfar_over_valid: std_logic;
+signal cfar_addr: std_logic_vector(11 downto 0);
 
 
 --Moduł znajdujący prążki wprowadza opóźnienie wynoszące DELAY_LEN cykli zegara
@@ -146,11 +149,11 @@ ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF result_cnt : signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF acc_ready : signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF cpu_copied_result: signal is "true";
--- ATTRIBUTE MARK_DEBUG OF s_event_frame_started: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF start_proc: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF PROC_FINISHED: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF PROC_WORKING_REG: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF delay: signal is "true";
+-- ATTRIBUTE MARK_DEBUG OF delay_enable: signal is "true";
 
 
 begin
@@ -231,6 +234,8 @@ port map(
   passed_valid => cfar_over_valid
 );
 
+threshold_sample_addr <= finder_max_addr when select_threshold_method = '0' else cfar_addr;
+
 write_peak_addr: process(clk, rst)
 begin
   if rst = '1' then
@@ -282,7 +287,6 @@ begin
 end process;
 
 processing_start <= cpu_copied_result;
-finder_max_addr_o <= finder_max_addr;
 finder_max_val_o <= finder_max_val;
 
 handshake: process(clk, rst)
@@ -291,6 +295,7 @@ begin
     START_PROC  <= '0';
     PROC_WORKING_REG  <= '0';
     PROC_FINISHED  <= '0';
+    delay_enable <= '1';
   elsif rising_edge(clk) then
     if processing_start = '1' then
       START_PROC  <= '1';
@@ -301,7 +306,13 @@ begin
       PROC_WORKING_REG  <= '1';
     elsif PROC_WORKING = '0' and PROC_WORKING_REG ='1' then
       PROC_WORKING_REG  <= '0';
-      PROC_FINISHED  <= '1';		
+      PROC_FINISHED  <= '1';
+    end if;
+    
+    if delay(DELAY_LEN-1) = '1' then
+      delay_enable <= '0';
+    else
+      delay_enable <= '1';
     end if;
   end if; -- RST/CLK
 end process;
@@ -317,7 +328,7 @@ begin
   end loop;
   end if;
 end process ready_delay;
-proc_finished_o <= delay(DELAY_LEN-1);
+proc_finished_o <= delay(DELAY_LEN-1) when delay_enable = '1' else PROC_FINISHED;
 
 --------------------------------------------------------------------------------
 -- Automat do sterowania prac� modu�u FFT
