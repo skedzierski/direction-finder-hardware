@@ -3,18 +3,21 @@ use IEEE.std_logic_1164.all;
 use IEEE.numeric_std.all;
 
 entity mag16 is
+generic(
+    DATA_WIDTH: natural := 32
+);
 Port (
-in_re : in STD_LOGIC_VECTOR (31 downto 0);
-in_im : in STD_LOGIC_VECTOR (31 downto 0);
+in_re : in STD_LOGIC_VECTOR (DATA_WIDTH-1 downto 0);
+in_im : in STD_LOGIC_VECTOR (DATA_WIDTH-1 downto 0);
 clk : in STD_LOGIC;
 rst: in std_logic;
-mag_out: out STD_LOGIC_VECTOR (31 downto 0)
+mag_out: out STD_LOGIC_VECTOR (DATA_WIDTH-1 downto 0)
 );
 end mag16;
 
 architecture rtl of mag16 is
-    signal I, Q: signed(31 downto 0);
-    signal s_max, s_min, beta_dot_min: signed(31 downto 0);
+    signal I, Q: signed(DATA_WIDTH-1 downto 0);
+    signal s_max, s_min, beta_dot_min: signed(DATA_WIDTH-1 downto 0);
 
 
 begin
