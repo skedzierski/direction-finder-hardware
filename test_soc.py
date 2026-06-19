@@ -11,8 +11,8 @@ def get_result(k, kind='amplitude'):
 
     print('Plotting fft from FPGA')
     result = []
-    for j in range(0, len(data), 2):
-        result.append(struct.unpack('h', data[j:j+2])[0])
+    for j in range(0, len(data), 4):
+        result.append(struct.unpack('I', data[j:j+4])[0])
 
     return result
 

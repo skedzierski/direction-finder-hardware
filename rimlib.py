@@ -28,7 +28,7 @@ class fft_stats:
 
 
 class rim_module:
-    MEM_SIZE = 2*4096
+    MEM_SIZE = 4*4096
     TIME_COUNTER_SIZE = 4
     DATA_COUNTER_SIZE = 2
     CK_SUM_SIZE = 2

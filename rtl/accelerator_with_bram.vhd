@@ -19,7 +19,7 @@ entity accelerator_with_bram is
     bram_we_in: in std_logic_vector(0 downto 0);
     bram_rst: in std_logic;
     bram_en: in std_logic;
-    bram_addr_in: std_logic_vector(13 downto 0) ;
+    bram_addr_in: std_logic_vector(14 downto 0) ;
     bram_din_in: std_logic_vector(31 downto 0) ;
     bram_dout_out: out std_logic_vector(31 downto 0);
 
@@ -53,14 +53,14 @@ ATTRIBUTE X_INTERFACE_INFO OF bram_we_in: SIGNAL IS "xilinx.com:interface:bram:1
 COMPONENT fft_lab5
   PORT (
     aclk : IN STD_LOGIC;
-    s_axis_config_tdata : IN STD_LOGIC_VECTOR(15 DOWNTO 0);
+    s_axis_config_tdata : IN STD_LOGIC_VECTOR(7 DOWNTO 0);
     s_axis_config_tvalid : IN STD_LOGIC;
     s_axis_config_tready : OUT STD_LOGIC;
     s_axis_data_tdata : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
     s_axis_data_tvalid : IN STD_LOGIC;
     s_axis_data_tready : OUT STD_LOGIC;
     s_axis_data_tlast : IN STD_LOGIC;
-    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     m_axis_data_tvalid : OUT STD_LOGIC;
     m_axis_data_tready : IN STD_LOGIC;
     m_axis_data_tlast : OUT STD_LOGIC;
@@ -79,12 +79,12 @@ COMPONENT fft_result_ram
     ena : IN STD_LOGIC;
     wea : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
     addra : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
-    dina : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
-    douta : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    dina : IN STD_LOGIC_VECTOR(63 DOWNTO 0);
+    douta : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     clkb : IN STD_LOGIC;
     enb : IN STD_LOGIC;
     web : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
-    addrb : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
+    addrb : IN STD_LOGIC_VECTOR(12 DOWNTO 0);
     dinb : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
     doutb : OUT STD_LOGIC_VECTOR(31 DOWNTO 0) 
   );
@@ -102,7 +102,7 @@ signal rd_data_cnt : natural; -- licznik wpisanych s��w wyniku
 signal RESULT_WR: STD_LOGIC; -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 signal processing_start, proc_working_reg, PROC_FINISHED, delay_enable: std_logic;
 
-signal RESULT_DATA, fft_dout : STD_LOGIC_VECTOR(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal RESULT_DATA, fft_dout : STD_LOGIC_VECTOR(63 downto 0); -- 32-bitowy wynik przys�any z algorytmu
 signal proc_working: std_logic;
 signal fft_din: std_logic_vector(31 downto 0) ;
 signal start_proc: std_logic;
@@ -122,8 +122,8 @@ constant div_cnt_max: natural := 30_000_000;
 signal s_led_out: std_logic;
 
 -- Sygnały modułu znajdującego prążki
-signal s_magnitude: std_logic_vector(15 downto 0);
-signal finder_max_val: std_logic_vector(15 downto 0);
+signal s_magnitude: std_logic_vector(31 downto 0);
+signal finder_max_val: std_logic_vector(31 downto 0);
 signal finder_max_addr: std_logic_vector(11 downto 0);
 
 -- Sygnały modułu cfar
@@ -170,7 +170,7 @@ port map(
     clkb => clk,
     enb => '1',
     web => bram_we_in,
-    addrb => bram_addr_in(13 downto 2),
+    addrb => bram_addr_in(14 downto 2),
     dinb => bram_din_in,
     doutb => bram_dout_out
 );
@@ -203,17 +203,17 @@ src_rd <= axis_tvalid and acc_ready;
 s_axis_tready <= fft_rdy and acc_ready;
 axis_tready <= s_axis_tready;
 
-result_data <= x"0000" & s_magnitude;
+result_data <= x"00000000" & s_magnitude;
 
 mag16_0: entity work.mag16
 generic map(
-  DATA_WIDTH => 16
+  DATA_WIDTH => 32
 )
 port map(
   clk => clk,
   rst => rst,
-  in_re => fft_dout(15 downto 0),
-  in_im => fft_dout(31 downto 16),
+  in_re => fft_dout(31 downto 0),
+  in_im => fft_dout(63 downto 32),
   mag_out => s_magnitude
 );
 
@@ -226,7 +226,7 @@ port map(
   clk => clk,
   rst => rst,
 
-  axis_tdata => x"0000" & s_magnitude,
+  axis_tdata => s_magnitude,
   axis_tvalid => '1',
   axis_tready => open,
 
@@ -290,7 +290,7 @@ begin
 end process;
 
 processing_start <= cpu_copied_result;
-finder_max_val_o <= x"0000" & finder_max_val;
+finder_max_val_o <= finder_max_val;
 
 handshake: process(clk, rst)
 begin
@@ -331,7 +331,7 @@ begin
     delay(i) <= delay(i-1);
     wr_delay(i) <= wr_delay(i-1);
   end loop;
-  
+
   end if;
 end process ready_delay;
 proc_finished_o <= delay(DELAY_LEN-1) when delay_enable = '1' else PROC_FINISHED;
