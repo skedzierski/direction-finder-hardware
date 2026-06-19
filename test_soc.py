@@ -11,8 +11,8 @@ def get_result(k, kind='amplitude'):
 
     print('Plotting fft from FPGA')
     result = []
-    for j in range(0, len(data), 4):
-        result.append(struct.unpack('f', data[j:j+4])[0])
+    for j in range(0, len(data), 2):
+        result.append(struct.unpack('h', data[j:j+2])[0])
 
     return result
 
@@ -23,9 +23,8 @@ def plot_result(data, kind='amplitude'):
     # Plotting the spectrum
     plt.figure()
     plt.plot(data)
-    plt.title(f'FFT sygnału S{i} z FPGA')
-    plt.xlabel('Częstotliwość [MHz]')
-    plt.ylabel('Amplituda')
+    plt.xlabel('f [MHz]')
+    plt.ylabel('|X(f)|')
     plt.savefig(f'spectra/fpga_fft{i}{k}.svg', format='svg')
 
 banner = """##################
@@ -42,7 +41,7 @@ for i in range(4):
     rdy = fpga.wait_for_fft()
     for k in range(4):
         data = get_result(k)
-        with open(f'plt_data{i}{k}.txt', 'w') as file_data:
+        with open(f'spectra/plt_data{i}{k}.txt', 'w') as file_data:
             for sample in data:
                 file_data.write(f"{sample}\n")
         plot_result(data)

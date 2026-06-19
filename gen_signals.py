@@ -64,25 +64,25 @@ def main():
 
     with open('signal_input.bin', 'wb') as sig_file:
         for i in range(0, len(fixed_signal), 4):
+            sig_file.write(fixed_signals[0][i:i+4])
             sig_file.write(fixed_signals[1][i:i+4])
+            sig_file.write(fixed_signals[2][i:i+4])
+            sig_file.write(fixed_signals[3][i:i+4])
+
+        for i in range(0, len(fixed_signal), 4):
+            sig_file.write(fixed_signals[0][i:i+4])
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
 
         for i in range(0, len(fixed_signal), 4):
-            sig_file.write(fixed_signals[1][i:i+4])
+            sig_file.write(fixed_signals[0][i:i+4])
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
 
         for i in range(0, len(fixed_signal), 4):
-            sig_file.write(fixed_signals[1][i:i+4])
-            sig_file.write((0).to_bytes(4))
-            sig_file.write((0).to_bytes(4))
-            sig_file.write((0).to_bytes(4))
-
-        for i in range(0, len(fixed_signal), 4):
-            sig_file.write(fixed_signals[1][i:i+4])
+            sig_file.write(fixed_signals[0][i:i+4])
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))
             sig_file.write((0).to_bytes(4))

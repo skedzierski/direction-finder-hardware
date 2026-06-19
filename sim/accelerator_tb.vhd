@@ -47,7 +47,7 @@ begin
         bram_we_in => "0",
         bram_rst => '0',
         bram_en => '1',
-        bram_addr_in => s_addr(11 downto 0) & "000",
+        bram_addr_in => s_addr(11 downto 0) & "00",
         bram_din_in => (others => '0'),
         bram_dout_out => s_bram_dout,
 

@@ -1,7 +1,8 @@
 fft_test
 fft_uart
 *.coe
-*.svg
+spectra/*
+spectra_pc
 *.pyc
 direction_finder
 azymut
