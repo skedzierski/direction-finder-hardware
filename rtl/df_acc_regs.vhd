@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 entity df_acc_regs is
 	generic (
@@ -26,6 +27,8 @@ entity df_acc_regs is
 		mag3_index_in : in std_logic_vector(11 downto 0);
 		cfar_scaling_factor : out std_logic_vector(15 downto 0);
 		cfar_modality : out std_logic_vector(1 downto 0);
+		cfar_fifo_empty: in std_logic_vector(3 downto 0);
+		cfar_fifo_pop: out std_logic_vector(3 downto 0);
 		select_index_getter: out std_logic;
 
 		-- User ports ends
@@ -76,6 +79,8 @@ architecture arch_imp of df_acc_regs is
 		mag3_index_in : in std_logic_vector(11 downto 0);
 		cfar_scaling_factor : out std_logic_vector(15 downto 0);
 		cfar_modality : out std_logic_vector(1 downto 0);
+		cfar_fifo_empty: in std_logic_vector(3 downto 0);
+		cfar_fifo_pop: out std_logic_vector(3 downto 0);
 		select_index_getter: out std_logic;
 
 
@@ -123,6 +128,8 @@ df_acc_regs_slave_lite_v1_0_S00_AXI_inst : df_acc_regs_slave_lite_v1_0_S00_AXI
 
 		cfar_scaling_factor => cfar_scaling_factor,
 		cfar_modality => cfar_modality,
+		cfar_fifo_empty => cfar_fifo_empty,
+		cfar_fifo_pop => cfar_fifo_pop,
 		select_index_getter => select_index_getter,
 
 		S_AXI_ACLK		=> s00_axi_aclk,

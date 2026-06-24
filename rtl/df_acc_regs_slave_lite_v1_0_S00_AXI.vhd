@@ -1,6 +1,7 @@
 library ieee;
 use ieee.std_logic_1164.all;
 use ieee.numeric_std.all;
+use ieee.math_real.all;
 
 entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 	generic (
@@ -26,6 +27,8 @@ entity df_acc_regs_slave_lite_v1_0_S00_AXI is
 		mag3_index_in : in std_logic_vector(11 downto 0);
 		cfar_scaling_factor : out std_logic_vector(15 downto 0);
 		cfar_modality : out std_logic_vector(1 downto 0);
+		cfar_fifo_empty: in std_logic_vector(3 downto 0);
+		cfar_fifo_pop: out std_logic_vector(3 downto 0);
 		select_index_getter: out std_logic;
 		-- User ports ends
 		-- Do not modify the ports beyond this line
@@ -108,8 +111,11 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 
 	ATTRIBUTE MARK_DEBUG : STRING;
 	-- ATTRIBUTE MARK_DEBUG OF S_AXI_WVALID : SIGNAL IS "true";
-	-- ATTRIBUTE MARK_DEBUG OF cpu_copied_result : SIGNAL IS "true";
-	
+	-- ATTRIBUTE MARK_DEBUG OF cpu_copied_result : SIGNAL IS "true";	
+	ATTRIBUTE MARK_DEBUG OF cfar_fifo_pop : SIGNAL IS "true";
+	ATTRIBUTE MARK_DEBUG OF axi_araddr : SIGNAL IS "true";
+	ATTRIBUTE MARK_DEBUG OF axi_rvalid : SIGNAL IS "true";
+	ATTRIBUTE MARK_DEBUG OF S_AXI_RREADY : SIGNAL IS "true"; 
 
 	-- Example-specific design signals
 	-- local parameter for addressing 32 bit / 64 bit C_S_AXI_DATA_WIDTH
@@ -142,6 +148,7 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 	signal state_write: std_logic_vector(1 downto 0); 
 
 	signal processing_start: std_logic;
+
 begin
 	-- I/O Connections assignments
 
@@ -326,7 +333,7 @@ begin
 	  end process;                                          
 	-- Implement memory mapped register select and read logic generation
 	 S_AXI_RDATA <= slv_reg0 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"0" ) else 
-	 x"f00000" & "000" & (not fifo_empty) & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"1" ) else 
+	 x"f0000" & "000" & (not fifo_empty) & cfar_fifo_empty & acc_rdy when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"1" ) else 
 	 slv_reg2 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"2" ) else 
 	 slv_reg3 when (axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"3" ) else
 	 (others => '0');
@@ -338,13 +345,24 @@ begin
 				processing_start <= '0';
 			else
 				processing_start <= slv_reg0(0);
+				cfar_fifo_pop <= (others => '0');
+				if (axi_rvalid = '1' and S_AXI_RREADY = '1') then
+					if axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"2" then
+						cfar_fifo_pop(0) <= '1';
+						cfar_fifo_pop(1) <= '1';
+					elsif axi_araddr(ADDR_LSB+OPT_MEM_ADDR_BITS downto ADDR_LSB) = x"3" then
+						cfar_fifo_pop(2) <= '1';
+						cfar_fifo_pop(3) <= '1';
+					end if; 
+				end if;
 			end if;
 		end if;
 	end process;
 	cpu_copied_result <= processing_start or slv_reg0(0);
 	select_index_getter <= slv_reg0(1);
 	cfar_modality <= slv_reg0(3 downto 2);
-	cfar_scaling_factor <= slv_reg0(18 downto 3);
+	cfar_scaling_factor <= slv_reg0(19 downto 4);
 	-- User logic ends
 
 end arch_imp;
+-- hello world :)

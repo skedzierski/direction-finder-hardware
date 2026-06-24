@@ -2,8 +2,13 @@ library IEEE;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_unsigned.all;
 use IEEE.numeric_std.all;
+use ieee.math_real.all;
 
 entity accelerator_with_bram is
+  generic (
+    CFAR_ADDR_WIDTH: natural := 3;
+    CFAR_FIFO_LEN: natural := 4
+  );
   port (
     clk: in std_logic;
     rst: in std_logic;
@@ -31,7 +36,8 @@ entity accelerator_with_bram is
 
     cfar_scaling_factor: in std_logic_vector(15 downto 0);
     cfar_modality: in std_logic_vector(1 downto 0);
-    --cfar_addr: out std_logic_vector(11 downto 0);
+    cfar_fifo_pop: in std_logic;
+    cfar_fifo_has_data: out std_logic;
     threshold_sample_addr: out std_logic_vector(11 downto 0);
     select_threshold_method: in std_logic;
 
@@ -125,17 +131,24 @@ signal s_led_out: std_logic;
 signal s_magnitude: std_logic_vector(31 downto 0);
 signal finder_max_val: std_logic_vector(31 downto 0);
 signal finder_max_addr: std_logic_vector(11 downto 0);
+signal magnitude_valid: std_logic;
 
 -- Sygnały modułu cfar
-signal mag_over_threshold, cfar_over_valid: std_logic;
-signal cfar_addr: std_logic_vector(11 downto 0);
+signal mag_over_threshold, cfar_over_valid, cfar_rst: std_logic;
 
+constant CFAR_MEM_LEN: natural := 2**CFAR_ADDR_WIDTH;
+type cfar_mem_t is array(0 to CFAR_MEM_LEN-1) of std_logic_vector(11 downto 0);
+signal cfar_addr: cfar_mem_t;
+signal cfar_wr_ptr, cfar_rd_ptr: std_logic_vector(CFAR_ADDR_WIDTH-1 downto 0);
+signal s_cfar_fifo_has_data: std_logic;
 
 --Moduł znajdujący prążki wprowadza opóźnienie wynoszące DELAY_LEN cykli zegara
 --dlatego trzeba opóźnić sygnał o tyle cykli sygnał PROC_FINISHED
-constant REFERENCE_WINDOW_LEN: natural := 128;
-constant DELAY_LEN: integer := REFERENCE_WINDOW_LEN+1+5;
+constant CFAR_CORE_DELAY: integer := 3;
+constant MAG_CORE_DELAY: integer := 5;
+constant DELAY_LEN: integer := MAG_CORE_DELAY+CFAR_CORE_DELAY;
 signal delay: std_logic_vector(0 to DELAY_LEN-1);
+signal mag_delay: std_logic_vector(0 to MAG_CORE_DELAY-1);
 
 
 ATTRIBUTE MARK_DEBUG : STRING;
@@ -154,7 +167,8 @@ ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF PROC_WORKING_REG: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF delay: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF delay_enable: signal is "true";
-
+ATTRIBUTE MARK_DEBUG OF cfar_rd_ptr: SIGNAL IS "true";
+ATTRIBUTE MARK_DEBUG OF cfar_wr_ptr: SIGNAL IS "true";
 
 begin
 
@@ -216,12 +230,12 @@ port map(
 
 cfar_inst: entity work.cfar
 generic map(
-  REFERENCE_WINDOW_LEN => REFERENCE_WINDOW_LEN,
-  GUARD_CELLS_NUMBER => 32
+  REFERENCE_WINDOW_LEN => 32,
+  GUARD_CELLS_NUMBER => 8
 )
 port map(
   clk => clk,
-  rst => rst,
+  rst => cfar_rst,
 
   axis_tdata => s_magnitude,
   axis_tvalid => '1',
@@ -234,18 +248,36 @@ port map(
   passed_valid => cfar_over_valid
 );
 
-threshold_sample_addr <= finder_max_addr when select_threshold_method = '0' else cfar_addr;
+threshold_sample_addr <= finder_max_addr when select_threshold_method = '0' else cfar_addr(to_integer(unsigned(cfar_rd_ptr)));
 
 write_peak_addr: process(clk, rst)
 begin
   if rst = '1' then
-    cfar_addr <= (others => '0');
+    for ii in 0 to CFAR_MEM_LEN-1 loop
+      cfar_addr(ii) <= (others => '0');
+    end loop;
+    cfar_wr_ptr <= (others => '0');
+    cfar_rd_ptr <= (others => '0');
   elsif rising_edge(clk) then
     if cfar_over_valid = '1' and mag_over_threshold = '1' then
-      cfar_addr <= wr_ptr_result-REFERENCE_WINDOW_LEN;
+      if cfar_wr_ptr < CFAR_FIFO_LEN then
+        cfar_addr(to_integer(unsigned(cfar_wr_ptr))) <= wr_ptr_result-DELAY_LEN;
+        cfar_wr_ptr <= cfar_wr_ptr + 1;
+      end if;
+    end if;
+    if cfar_fifo_pop = '1' then
+      if cfar_rd_ptr < CFAR_FIFO_LEN and s_cfar_fifo_has_data = '1' then
+        cfar_rd_ptr <= cfar_rd_ptr + 1;
+      end if;
+    end if;
+    if start_proc = '1' then
+      cfar_wr_ptr <= (others => '0');
+      cfar_rd_ptr <= (others => '0');
     end if;
   end if;
 end process;
+s_cfar_fifo_has_data <= '1' when cfar_rd_ptr < cfar_wr_ptr else '0';
+cfar_fifo_has_data <= s_cfar_fifo_has_data;
 
 cycle_counter: process(clk, rst) 
 begin
@@ -322,13 +354,19 @@ begin
   if rst = '1' then
     delay <= (others => '0');
   elsif rising_edge(clk) then
-  delay(0) <= PROC_FINISHED;
-  for i in 1 to DELAY_LEN-1 loop
-    delay(i) <= delay(i-1);
-  end loop;
+    delay(0) <= PROC_FINISHED;
+    for i in 1 to DELAY_LEN-1 loop
+      delay(i) <= delay(i-1);
+    end loop;
+    
+    -- mag_delay(0) <= PROC_FINISHED;
+    -- for i in 1 to MAG_CORE_DELAY-1 loop
+    --   mag_delay(i) <= mag_delay(i-1);
+    -- end loop;
   end if;
 end process ready_delay;
 proc_finished_o <= delay(DELAY_LEN-1) when delay_enable = '1' else PROC_FINISHED;
+--magnitude_valid <= mag_delay(MAG_CORE_DELAY-1) when delay_enable = '1' else PROC_FINISHED;
 
 --------------------------------------------------------------------------------
 -- Automat do sterowania prac� modu�u FFT
@@ -339,19 +377,21 @@ if RST='1' then -- zerowanie automatu
   stan_alg <= IDLE; 
     PROC_WORKING<='0';
     rd_data_cnt<=0;
+    cfar_rst <= '1';
 --	SRC_RD <= '0';
 --	RESULT_DATA <= x"0000";
 --	RESULT_WR<='0';
 elsif rising_edge(clk) then
 	
    if stan_alg=IDLE then -- oczekiwanie na sygna� START dla algorytmu
+   cfar_rst <= '0';
 		if START_PROC='1' then -- Uruchomienie p�tli algorytmu	
       PROC_WORKING<='1'; -- sygnalizacja dzia�ania algorytmu
       rd_data_cnt<=0;
       --				SRC_RD <= '1'; 
       stan_alg<=RD_DAT; 
 		else	-- oczekiwanie na sygna� START w bezczynno�ci
-      PROC_WORKING<='0';		
+      PROC_WORKING<='0';	
       --				SRC_RD <= '0';
 --				RESULT_WR<='0';
 		end if; 
@@ -374,6 +414,7 @@ elsif rising_edge(clk) then
 		
 	else 
     stan_alg <= IDLE;
+    cfar_rst <= '1';
 	end if; -- stan
 	
 end if; -- RST/CLK
