@@ -27,6 +27,9 @@ begin
     end process gen_clk;
 
     data_source: entity work.axi_stream_vip
+    generic map(
+        file_name => "/home/szymon/projects/mgr/hardware/sim/resources/plt_int_data00.txt"
+    )
     port map(
         clk => clk,
         rst => rst,
@@ -39,7 +42,7 @@ begin
     dut: entity work.cfar
     generic map(
         REFERENCE_WINDOW_LEN => 128,
-        GUARD_CELLS_NUMBER => 32
+        GUARD_CELLS_NUMBER => 48
     )
     port map(
         clk => clk,
@@ -48,7 +51,7 @@ begin
         axis_tvalid => valid,
         axis_tready => ready,
         select_modality => "00",
-        scaling_factor => x"0003",
+        scaling_factor => x"0007",
         is_over_threshold => is_detected,
         passed_valid => open
     );
