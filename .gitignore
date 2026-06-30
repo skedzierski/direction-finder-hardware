@@ -7,6 +7,10 @@ spectra_with_truncation/*.svg
 spectra_without_truncation/*.svg
 thresh_and_maxk
 spectra_pc
+rtl/ft601_axis_interface*
+rtl/ft601_fpga_receiver.zip
+rtl/ft600_pinout_zcu102.xdc
+sim/axis_if_tb.vhd
 
 
 *.pyc
