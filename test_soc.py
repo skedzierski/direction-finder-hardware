@@ -42,7 +42,7 @@ for i in range(4):
     rdy = fpga.wait_for_fft()
     for k in range(4):
         data = get_result(k)
-        with open(f'plt_data{i}{k}.txt', 'w') as file_data:
+        with open(f'spectra/plt_data{i}{k}.txt', 'w') as file_data:
             for sample in data:
                 file_data.write(f"{sample}\n")
         plot_result(data)
