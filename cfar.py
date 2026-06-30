@@ -23,13 +23,13 @@ def cfar(data, guard_cells, reference_len, scale):
         minof = min(sum_l, sum_r)
 
         if cell_under_test > scale*avg:
-            passed.append((index, 'avg'))
+            passed.append((index, 'avg', cell_under_test))
 
         if cell_under_test > scale*maxof:
-            passed.append((index, 'max'))
+            passed.append((index, 'max', cell_under_test))
 
         if cell_under_test > scale*minof:
-            passed.append((index, 'min'))
+            passed.append((index, 'min', cell_under_test))
     return passed
 
 
@@ -39,4 +39,4 @@ with open('sim/resources/plt_int_data00.txt') as f:
 
 data = [float(data) for data in data]
 #print(cfar(data, 2, 6, 3))
-print(cfar(data, 32, 128, 3))
+print(cfar(data, 8, 32, 2))
