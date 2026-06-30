@@ -12,6 +12,7 @@ architecture sim of accelerator_tb is
     signal s_rst: std_logic;
     signal s_tdata, s_bram_dout, bram_din, fft_rd_count: std_logic_vector(31 downto 0);
     signal s_tvalid, s_tready, s_copied_result, s_start_proc, s_acc_rdy: std_logic;
+    signal fifo_pop: std_logic;
     signal s_addr, s_max_addr: std_logic_vector(11 downto 0);
     signal s_max_val: std_logic_vector(31 downto 0);
     signal s_mag, s_mag_max: std_logic_vector(15 downto 0);
@@ -26,6 +27,9 @@ begin
     end process gen_clk;
 
     axis_vip: entity work.axi_stream_vip
+    generic map(
+        file_name => "/home/szymon/projects/mgr/hardware/sim/resources/combined_measured_signals.txt"
+    )
     port map(
         clk => s_clk,
         rst => s_rst,
@@ -53,9 +57,9 @@ begin
 
         finder_max_val_o => s_max_val,
         threshold_sample_addr => s_max_addr,
-        select_threshold_method => '0',
-        cfar_modality => "00",
-        cfar_scaling_factor => x"0001",
+        threshold_from_cpu => x"0fa0",
+        select_threshold_method => '1',
+        threshold_fifo_pop => fifo_pop,
 
         cpu_copied_result => s_copied_result,
         proc_finished_o => s_acc_rdy
@@ -64,6 +68,7 @@ begin
     stimuli: process
     begin
         s_addr <= (others => '0');
+        fifo_pop <= '0';
         s_rst <= '1';
         s_start_proc <= '0';
         s_copied_result <= '0';
@@ -84,6 +89,10 @@ begin
                 end if;
                 wait for CLK_PERIOD;
             end loop;
+            fifo_pop <= '1';
+            wait for CLK_PERIOD;
+            fifo_pop <= '0';
+            wait for CLK_PERIOD;
             s_copied_result <= '1';
             wait for CLK_PERIOD;
             s_copied_result <= '0';

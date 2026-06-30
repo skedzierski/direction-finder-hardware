@@ -16,14 +16,19 @@ print(banner)
 fs = gen_signals.fs
 fpga = rimlib.rim_module("/dev/ttyACM0")
 
-trajectory = []
-perf = []
-
 trajectory, perf = fpga.track_object()
+trajectory.pop(0)
+trajectory.pop(1)
+perf.pop(0)
+perf.pop(1)
 
-t = np.linspace(0, 1, (len(trajectory)//10)+1)
+
+t = np.linspace(0, 1, (len(trajectory[0])//10)+1)
 fig, ax1 = plt.subplots(figsize=(10, 6))
-plt.plot(t, trajectory[0::10], marker='o', ms=5, mfc='r', mec='r')
+
+for tr in trajectory:
+    print(tr[0:10])
+    plt.plot(t, tr[0::10], marker='o')
 plt.legend(['Direction of Arrival'])
 plt.axhline(y=90, color='g', linestyle='-')
 plt.axhline(y=180, color='m', linestyle='-')
@@ -51,8 +56,8 @@ stem = Path(sys.argv[1]).stem  # Gets "obj_at_deg90"
 plt.savefig(f'azymut/{stem}.svg', format='svg')
 
 plt.figure()
-t = np.linspace(0, len(trajectory), len(trajectory)-1)
-plt.plot(t, perf[1:])
+t = np.linspace(0, len(perf[0]), len(perf[0])-1)
+plt.plot(t, perf[0][1:])
 plt.grid(True, linestyle='--', alpha=0.7)
 plt.xlabel('n')
 plt.ylabel('t [ms]')

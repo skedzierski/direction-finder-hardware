@@ -5,6 +5,9 @@ use IEEE.numeric_std.all;
 use std.textio.all;
 
 entity axi_stream_vip is
+    generic (
+        file_name: string := ""
+    );
     port (
         clk: in std_logic;
         rst: in std_logic;
@@ -22,9 +25,11 @@ architecture rtl of axi_stream_vip is
 begin
     data_index <= s_data_index;
     tx: process is
-        file read_file : text open read_mode is "/home/szymon/projects/mgr/hardware/sim/resources/noise.txt";
+        file read_file : text open read_mode is file_name;
         variable line_v: line;
-        variable value: integer;
+        variable im: integer;
+        variable re: integer;
+        variable im_vec, re_vec: std_logic_vector(15 downto 0);
         variable good: boolean;
     begin
         axim_tdata <= (others => '0');
@@ -39,8 +44,11 @@ begin
             end if;
             if axim_tready = '1' then
                 readline(read_file, line_v);
-                read(line_v, value, good);
-                axim_tdata <= std_logic_vector(to_unsigned(value, axim_tdata'length));
+                read(line_v, im, good);
+                read(line_v, re, good);
+                im_vec := std_logic_vector(to_signed(im, im_vec'length));
+                re_vec := std_logic_vector(to_signed(re, re_vec'length));
+                axim_tdata <= im_vec & re_vec;
                 s_data_index <= s_data_index + 1;
             end if;
             wait until rising_edge(clk);

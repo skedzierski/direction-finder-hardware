@@ -38,6 +38,7 @@ class rim_module:
     
     def __init__(self, comport: str):
         self.ser = serial.Serial(comport, 115200, timeout=None)
+        self.ser.read_all()
         self.summary = []
     
     def read_status(self, bank=0):
@@ -153,17 +154,33 @@ class rim_module:
     def track_object(self):
         command = ':DOA\r'
         self.ser.write(command.encode('ascii'))
-        azimuth = []
-        perf = []
+        
+        use_cfar = True
+
+        if use_cfar:
+            recv_data_len = 8
+            data_offset = 0
+            objs_to_track = 3
+        else:
+            recv_data_len = 8
+            data_offset = 0
+            objs_to_track = 1
+        
+        azimuth = [[]]*objs_to_track
+        perf = [[]]*objs_to_track
         cn = 0
+
         while cn < 732:
             cn += 1
-            data = self.ser.read(8)
-            azimuth_data = data[0:4]
-            perf_data = data[4:8]
-            azimuth.append(struct.unpack('f', azimuth_data))
-            perf.append(struct.unpack('I', perf_data)[0]/1000.0)
+            for i in range(objs_to_track):
+                data = self.ser.read(recv_data_len)
+                azimuth_data = data[data_offset+0:data_offset+4]
+                perf_data = data[data_offset+4:data_offset+8]
+                azimuth[i].append(struct.unpack('f', azimuth_data))
+                perf[i].append(struct.unpack('I', perf_data)[0]/1000.0)
+            print(cn)
         
+        print('end')
         command = 'END'
         self.ser.write(command.encode('ascii'))
         data = self.ser.read(2)

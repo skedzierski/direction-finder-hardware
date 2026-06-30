@@ -2,8 +2,13 @@ library IEEE;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_unsigned.all;
 use IEEE.numeric_std.all;
+use ieee.math_real.all;
 
 entity accelerator_with_bram is
+  generic (
+    THRESHOLD_FIFO_SIZE: natural := 4;
+    MIN_BIN_DISTANCE: natural := 10
+  );
   port (
     clk: in std_logic;
     rst: in std_logic;
@@ -29,11 +34,12 @@ entity accelerator_with_bram is
     finder_max_val_o: out std_logic_vector(31 downto 0);
     --finder_max_addr_o: out std_logic_vector(11 downto 0);
 
-    cfar_scaling_factor: in std_logic_vector(15 downto 0);
-    cfar_modality: in std_logic_vector(1 downto 0);
-    --cfar_addr: out std_logic_vector(11 downto 0);
+    threshold_from_cpu: in std_logic_vector(15 downto 0);
     threshold_sample_addr: out std_logic_vector(11 downto 0);
     select_threshold_method: in std_logic;
+
+    threshold_fifo_pop: in std_logic;
+    threshold_fifo_has_data: out std_logic;
 
     led_out: out std_logic
   ) ;
@@ -121,20 +127,27 @@ constant div_cnt_max: natural := 30_000_000;
 --constant div_cnt_max: natural := 100;
 signal s_led_out: std_logic;
 
--- Sygnały modułu znajdującego prążki
+-- Sygnały modułu maksimum
 signal s_magnitude: std_logic_vector(31 downto 0);
 signal finder_max_val: std_logic_vector(31 downto 0);
 signal finder_max_addr: std_logic_vector(11 downto 0);
 
--- Sygnały modułu cfar
-signal mag_over_threshold, cfar_over_valid: std_logic;
-signal cfar_addr: std_logic_vector(11 downto 0);
+-- Sygnały modułu progowania
+signal threshold_addr: std_logic_vector(11 downto 0);
+type fifo_mem is array(0 to THRESHOLD_FIFO_SIZE-1) of std_logic_vector(11 downto 0);
+signal threshold_addr_fifo: fifo_mem;
+
+constant FIFO_ADDR_WIDTH: integer := integer(ceil(log2(real(THRESHOLD_FIFO_SIZE))));
+signal threshold_fifo_wr_ptr: std_logic_vector(FIFO_ADDR_WIDTH-1 downto 0);
+signal threshold_fifo_rd_ptr: std_logic_vector(FIFO_ADDR_WIDTH-1 downto 0);
+signal s_threshold_fifo_has_data: std_logic;
+signal detection_distance: natural;
+
 
 
 --Moduł znajdujący prążki wprowadza opóźnienie wynoszące DELAY_LEN cykli zegara
 --dlatego trzeba opóźnić sygnał o tyle cykli sygnał PROC_FINISHED
-constant REFERENCE_WINDOW_LEN: natural := 128;
-constant DELAY_LEN: integer := REFERENCE_WINDOW_LEN+1+5;
+constant DELAY_LEN: integer := 1+5;
 signal delay: std_logic_vector(0 to DELAY_LEN-1);
 
 
@@ -154,6 +167,13 @@ ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF PROC_WORKING_REG: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF delay: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF delay_enable: signal is "true";
+ATTRIBUTE MARK_DEBUG OF threshold_fifo_pop: signal is "true";
+ATTRIBUTE MARK_DEBUG OF threshold_fifo_rd_ptr: signal is "true";
+ATTRIBUTE MARK_DEBUG OF threshold_fifo_wr_ptr: signal is "true";
+ATTRIBUTE MARK_DEBUG OF threshold_from_cpu: signal is "true";
+ATTRIBUTE MARK_DEBUG OF s_magnitude: signal is "true";
+ATTRIBUTE MARK_DEBUG OF threshold_fifo_has_data: signal is "true";
+ATTRIBUTE MARK_DEBUG OF threshold_sample_addr: signal is "true";
 
 
 begin
@@ -214,38 +234,7 @@ port map(
   mag_out => s_magnitude
 );
 
-cfar_inst: entity work.cfar
-generic map(
-  REFERENCE_WINDOW_LEN => REFERENCE_WINDOW_LEN,
-  GUARD_CELLS_NUMBER => 32
-)
-port map(
-  clk => clk,
-  rst => rst,
-
-  axis_tdata => s_magnitude,
-  axis_tvalid => '1',
-  axis_tready => open,
-
-  select_modality => cfar_modality,
-  scaling_factor => cfar_scaling_factor,
-
-  is_over_threshold => mag_over_threshold,
-  passed_valid => cfar_over_valid
-);
-
-threshold_sample_addr <= finder_max_addr when select_threshold_method = '0' else cfar_addr;
-
-write_peak_addr: process(clk, rst)
-begin
-  if rst = '1' then
-    cfar_addr <= (others => '0');
-  elsif rising_edge(clk) then
-    if cfar_over_valid = '1' and mag_over_threshold = '1' then
-      cfar_addr <= wr_ptr_result-REFERENCE_WINDOW_LEN;
-    end if;
-  end if;
-end process;
+threshold_sample_addr <= finder_max_addr when select_threshold_method = '0' else threshold_addr;
 
 cycle_counter: process(clk, rst) 
 begin
@@ -285,6 +274,47 @@ begin
     end if;
   end if;
 end process;
+
+thresholding: process(clk, rst)
+begin
+  if rst = '1' then
+    threshold_fifo_wr_ptr <= (others => '0');
+    threshold_fifo_rd_ptr <= (others => '0');
+    detection_distance <= 0;
+    for i in 0 to THRESHOLD_FIFO_SIZE-1 loop
+      threshold_addr_fifo(i) <= (others => '0');
+    end loop;
+  elsif rising_edge(clk) then
+    if result_wr='1' and proc_working = '1' then
+      if result_cnt/=X"FFFF" then -- licznik result_cnt zlicza tylko do 64k !
+        detection_distance <= detection_distance + 1;
+        if s_magnitude > x"0000" & threshold_from_cpu then
+          if to_integer(unsigned(threshold_fifo_wr_ptr)) < THRESHOLD_FIFO_SIZE-1 and detection_distance > MIN_BIN_DISTANCE then
+            threshold_addr_fifo(to_integer(unsigned(threshold_fifo_wr_ptr))) <= wr_ptr_result-3;
+            threshold_fifo_wr_ptr <= threshold_fifo_wr_ptr + 1;
+            detection_distance <= 0;
+          end if;
+        end if;
+      end if;
+    elsif start_proc = '1' then
+      threshold_fifo_wr_ptr <= (others => '0');
+      detection_distance <= 0;
+    end if;
+
+    if threshold_fifo_pop = '1' then
+      if to_integer(unsigned(threshold_fifo_wr_ptr)) < THRESHOLD_FIFO_SIZE and s_threshold_fifo_has_data = '1' then
+        threshold_fifo_rd_ptr <= threshold_fifo_rd_ptr + 1;
+      end if;
+    elsif start_proc = '1' then
+        threshold_fifo_rd_ptr <= (others => '0');
+    end if;
+  end if;
+end process;
+
+s_threshold_fifo_has_data <= '1' when threshold_fifo_rd_ptr < threshold_fifo_wr_ptr else '0';
+threshold_fifo_has_data <= s_threshold_fifo_has_data;
+
+threshold_addr <= threshold_addr_fifo(to_integer(unsigned(threshold_fifo_rd_ptr)));
 
 processing_start <= cpu_copied_result;
 finder_max_val_o <= finder_max_val;

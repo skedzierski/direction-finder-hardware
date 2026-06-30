@@ -1,8 +1,16 @@
 fft_test
 fft_uart
 *.coe
-*.svg
+spectra/*.txt
+spectra/*.svg
+spectra_with_truncation/*.svg
+spectra_without_truncation/*.svg
+thresh_and_maxk
+spectra_pc
+
+
 *.pyc
 direction_finder
 azymut
 energia
+.vscode
