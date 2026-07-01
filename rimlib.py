@@ -28,7 +28,7 @@ class fft_stats:
 
 
 class rim_module:
-    MEM_SIZE = 4*4096
+    MEM_SIZE = 8*4096
     TIME_COUNTER_SIZE = 4
     DATA_COUNTER_SIZE = 2
     CK_SUM_SIZE = 2
@@ -37,7 +37,7 @@ class rim_module:
     ST_ANS_SIZE = HEADER_SIZE+MEM_SIZE+TIME_COUNTER_SIZE+DATA_COUNTER_SIZE+CK_SUM_SIZE+END_DATA_CHAR_SIZE
     
     def __init__(self, comport: str):
-        self.ser = serial.Serial(comport, 115200, timeout=2)
+        self.ser = serial.Serial(comport, 115200, timeout=None)
         self.summary = []
     
     def read_status(self, bank=0):

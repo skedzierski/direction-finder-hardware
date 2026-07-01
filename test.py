@@ -68,9 +68,9 @@ for i in range(len(signals)):
 
     print('Plotting fft from FPGA')
     spectrum = []
-    for j in range(0, len(data), 4):
-        imag = struct.unpack('h', data[j:j+2])[0] / 2**15
-        real = struct.unpack('h', data[j+2:j+4])[0] / 2**15
+    for j in range(0, len(data), 8):
+        imag = struct.unpack('i', data[j:j+4])[0]
+        real = struct.unpack('i', data[j+4:j+8])[0]
         cmpl = complex(real, imag)
         spectrum.append(abs(cmpl))
 
