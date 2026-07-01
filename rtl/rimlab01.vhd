@@ -58,7 +58,7 @@ entity rimlab01 is
 			  DOUT_DATA : out STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
 			  RD_DATA : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(63 downto 0); -- 32-bitowy wynik przys�any z algorytmu
 			  WR_RESULT : in  STD_LOGIC_VECTOR (0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik z din_result			  
 			  
 			  -- Testowe wyj�cia do sterowania LED
@@ -92,6 +92,23 @@ COMPONENT fft_ram
     ena : IN STD_LOGIC;
     wea : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
     addra : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
+    dina : IN STD_LOGIC_VECTOR(63 DOWNTO 0);
+    douta : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
+    clkb : IN STD_LOGIC;
+    enb : IN STD_LOGIC;
+    web : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
+    addrb : IN STD_LOGIC_VECTOR(14 DOWNTO 0);
+    dinb : IN STD_LOGIC_VECTOR(7 DOWNTO 0);
+    doutb : OUT STD_LOGIC_VECTOR(7 DOWNTO 0) 
+  );
+END COMPONENT;
+
+COMPONENT data_ram
+  PORT (
+    clka : IN STD_LOGIC;
+    ena : IN STD_LOGIC;
+    wea : IN STD_LOGIC_VECTOR(0 DOWNTO 0);
+    addra : IN STD_LOGIC_VECTOR(11 DOWNTO 0);
     dina : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
     douta : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
     clkb : IN STD_LOGIC;
@@ -115,8 +132,8 @@ signal rd_ptr_data : std_logic_2d_vector(0 to FFTS_NUM-1)(11 downto 0);
 
 -- Port B: 8-bitowy zapis/odczyt
 signal dout_data_ram : std_logic_2d_vector(0 to FFTS_NUM-1)(7 downto 0);
-signal addr_rd : std_logic_2d_vector(0 to FFTS_NUM-1)(13 downto 0);
-signal addr_8bit, wr_ptr : std_logic_2d_vector(0 to FFTS_NUM-1)(13 downto 0);
+signal addr_rd : std_logic_2d_vector(0 to FFTS_NUM-1)(14 downto 0);
+signal addr_8bit, wr_ptr : std_logic_2d_vector(0 to FFTS_NUM-1)(14 downto 0);
 signal WR_Data_RAM_8bit : std_logic_vector(0 to FFTS_NUM-1);
 signal WR_Data_RAM_8bit_v : std_logic_2d_vector(0 to FFTS_NUM-1)(0 downto 0);
 
@@ -157,10 +174,10 @@ signal START_PROC0 : std_logic_vector(0 to FFTS_NUM-1);
 signal processing_start, PROC_WORKING_REG, PROC_FINISHED : std_logic_vector(0 to FFTS_NUM-1);
 
 signal mem_bank_select : natural range 0 to 3;
-signal selected_addr_rd : std_logic_vector(13 downto 0);
+signal selected_addr_rd : std_logic_vector(14 downto 0);
 signal selected_dout_data_ram : std_logic_vector(7 downto 0);
 signal selected_dout_result_ram : std_logic_vector(7 downto 0);
-signal selected_wr_ptr : std_logic_vector(13 downto 0);
+signal selected_wr_ptr : std_logic_vector(14 downto 0);
 signal selected_WR_Data_RAM_8bit : std_logic;
 signal selected_WR_Result_RAM_8bit : std_logic;
 signal selected_dcnt : std_logic_vector(15 downto 0);
@@ -223,21 +240,21 @@ gen_mem: for ii in 0 to FFTS_NUM-1 generate
    --      ...
    --------------------------------------------------------------------------
 
-mem_data : fft_ram
+mem_data : data_ram
    PORT MAP (
 
 	 clka => CLK, -- 1-bit input port-A clock
 	 ena => '1', -- 1-bit input port-A enable
 	 wea => "0", -- Input port-A write enable, width defined by Port A depth
 	 addra => rd_ptr_data(ii), -- Input port-A address, width=12
-	 dina => x"00000000", -- Input port-A data, width=32
+	 dina => (others => '0'), -- Input port-A data, width=32
 	 douta => dout_data(ii), -- Output port-A data, width=32
 
 	-- Port B : 8-bitowy zapis z RS-232 lub testowy odczyt ca�ej pami�ci przez RS-232
 	 clkb => CLK, -- 1-bit input port-B clock
 	 enb => '1', -- 1-bit input port-B enable
 	 web => WR_Data_RAM_8bit_v(ii), -- Input port-B write enable, width defined by Port B depth
-	 addrb => addr_8bit(ii), -- Input port-B address, width=13
+	 addrb => addr_8bit(ii)(13 downto 0), -- Input port-B address, width=13
 	 dinb => data_rx, -- Input port-B data, width=8
 	 doutb => dout_data_ram(ii) -- Output port-B data, width=8
    );
@@ -380,7 +397,7 @@ elsif rising_edge(clk) then
 		if WRN='1' then -- ju� wys�ano bajt do UART
 			cksum <= cksum + DATA_TX; --dout_data_ram;	
 			WRN <= '0';
-			if selected_addr_rd=(x"3FFF") then
+			if selected_addr_rd=(x"7FFF") then
 				stan <= CCNT1; -- Koniec przesy�ania zawarto�ci RAM
 --				dma_busy <='0';
 			else 
@@ -632,7 +649,7 @@ elsif rising_edge(clk) then
 	elsif stan_rx=SENDMEM then  -- realizacja :SD= , wpisywanie danych z UART do pami�ci danych RAM 
 		if rdn='1' and data_ready='1'	then
 			if IS_SIM then
-				write_size := "00" & x"003";
+				write_size := "000" & x"003";
 			else
 				write_size := (x"fff" & "11");
 			end if;
@@ -647,7 +664,7 @@ elsif rising_edge(clk) then
 
 	elsif stan_rx=RDMEM then  -- realizacja :SE= ,  wpisywanie danych z UART do pami�ci wynik�w RAM
 		if rdn='1' and data_ready='1'	then
-				if selected_wr_ptr=(x"fff" & "11") then stan_RX <= IDLE;
+				if selected_wr_ptr=(x"fff" & "111") then stan_RX <= IDLE;
 				else selected_wr_ptr <= selected_wr_ptr +1;
 				end if;
 		elsif RESET_RX_STAN='1' then stan_RX <= IDLE;	
@@ -715,7 +732,7 @@ elsif rising_edge(clk) then
 			ccnt(ii) <= ccnt(ii) + 1;
 		end if; -- working
 
-		if dcnt(ii) >= X"4000" then -- sygnalizacja przepe�nienia pami�ci
+		if dcnt(ii) >= X"8000" then -- sygnalizacja przepe�nienia pami�ci
 			dcnt_ovf(ii)<='1';
 		end if;
 		-- Zliczanie liczby wpisanych s��w wyniku (i adresowanie pami�ci)

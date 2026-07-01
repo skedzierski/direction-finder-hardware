@@ -70,7 +70,7 @@ component rimlab01 is -- Modu� komunikacji z komputerem PC przez port UART/USB
 			  DOUT_DATA : out STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 16-bitowe dane wej�ciowe dla algorytmu
 			  RD_DATA : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data
 
-			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 16-bitowy wynik przys�any z algorytmu
+			  DIN_RESULT : in  STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(63 downto 0); -- 16-bitowy wynik przys�any z algorytmu
 			  WR_RESULT : in  STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik z din_result
 			  -- Testowe wyj�cia do sterowania LED
 			  LED_BLINK : out STD_LOGIC
@@ -80,14 +80,14 @@ end component;
 COMPONENT fft_lab5
   PORT (
     aclk : IN STD_LOGIC;
-    s_axis_config_tdata : IN STD_LOGIC_VECTOR(15 DOWNTO 0);
+    s_axis_config_tdata : IN STD_LOGIC_VECTOR(7 DOWNTO 0);
     s_axis_config_tvalid : IN STD_LOGIC;
     s_axis_config_tready : OUT STD_LOGIC;
     s_axis_data_tdata : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
     s_axis_data_tvalid : IN STD_LOGIC;
     s_axis_data_tready : OUT STD_LOGIC;
     s_axis_data_tlast : IN STD_LOGIC;
-    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(31 DOWNTO 0);
+    m_axis_data_tdata : OUT STD_LOGIC_VECTOR(63 DOWNTO 0);
     m_axis_data_tvalid : OUT STD_LOGIC;
     m_axis_data_tready : IN STD_LOGIC;
     m_axis_data_tlast : OUT STD_LOGIC;
@@ -103,7 +103,8 @@ END COMPONENT;
 signal s_clk : std_logic;
 
 signal FFT_RFD : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);
-signal FFT_DIN, FFT_DOUT : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0);
+signal FFT_DOUT : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(63 downto 0);
+signal FFT_DIN: STD_LOGIC_2D_VECTOR(0 TO FFTS_NUM-1)(31 downto 0);
 
 -- Sygna�y do komunikacji z algorytmem przetwarzania danych
 signal START_PROC : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);    -- sygna� wyzwalaj�cy algorytm
@@ -112,7 +113,7 @@ signal PROC_WORKING : STD_LOGIC_VECTOR(0 to FFTS_NUM-1);  -- flaga sygnalizuj�
 signal SRC_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowe dane wej�ciowe dla algorytmu
 signal SRC_RD : STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� odczytuj�cy s�owo z dout_data (zezwala na podanie nast�pnego s�owa)
 
-signal RESULT_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(31 downto 0); -- 32-bitowy wynik przys�any z algorytmu
+signal RESULT_DATA : STD_LOGIC_2D_VECTOR (0 to FFTS_NUM-1)(63 downto 0); -- 32-bitowy wynik przys�any z algorytmu
 signal RESULT_WR : STD_LOGIC_VECTOR(0 to FFTS_NUM-1); -- sygna� wpisuj�cy nowy wynik podany na din_result
 
 signal RST : STD_LOGIC; -- zerowanie wszystkich automat�w (aktywny stan H)			  
@@ -159,7 +160,7 @@ gen_fft: for ii in 0 to FFTS_NUM-1 generate
 blok_fft : fft_lab5
   PORT MAP (
     aclk => CLK,
-    s_axis_config_tdata => X"0000",
+    s_axis_config_tdata => X"00",
     s_axis_config_tvalid => '0',
     s_axis_config_tready => open,
     
