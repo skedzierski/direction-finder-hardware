@@ -26,7 +26,7 @@ S3 = np.sin(2 * np.pi *f3 * t)
 
 signals = [S, S1, S2, S3]
 
-fpga = rimlib.rim_module("COM10")
+fpga = rimlib.rim_module("/dev/ttyUSB0")
 for index, s in enumerate(signals):
 
     print('Computing fft on PC')
@@ -84,7 +84,11 @@ for i in range(len(signals)):
     plt.title(f'FFT sygnału S{i} z FPGA')
     plt.xlabel('Częstotliwość [Hz]')
     plt.ylabel('Amplituda')
-    plt.savefig(f'fpga_fft{i}.svg', format='svg')
+    plt.savefig(f'spectra/fpga_fft{i}.svg', format='svg')
+
+    with open(f'spectra/fpga_data{i}.txt', 'w') as data_file:
+        for sample in data:
+            data_file.write(f'{sample}\n')
 
 
 fpga.print_summary()
