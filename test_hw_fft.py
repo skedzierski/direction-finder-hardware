@@ -17,12 +17,11 @@ def get_result(k, kind='amplitude'):
     return result
 
 def plot_result(data, kind='amplitude'):
-    #freq = np.fft.fftfreq(4096, d=1/fs)
-    freq = np.linspace(0, 4095, 4096)
+    freq = np.fft.fftfreq(4096, d=1/fs)
 
     # Plotting the spectrum
     plt.figure()
-    plt.plot(data)
+    plt.plot(freq, data)
     plt.title(f'FFT sygnału S{i} z FPGA')
     plt.xlabel('Częstotliwość [MHz]')
     plt.ylabel('Amplituda')

@@ -13,6 +13,8 @@ SoC direction receiver
 """
 print(banner)
 
+assert len(sys.argv) == 2, "Usage: python test_df.py <name_of_signal_file.bin>"
+
 fs = gen_signals.fs
 fpga = rimlib.rim_module("/dev/ttyACM0")
 
@@ -23,13 +25,11 @@ perf.pop(0)
 perf.pop(1)
 
 
-t = np.linspace(0, 1, (len(trajectory[0])//10)+1)
+t = np.linspace(0, 1, (len(trajectory)//10)+1)
 fig, ax1 = plt.subplots(figsize=(10, 6))
 
-for tr in trajectory:
-    print(tr[0:10])
-    plt.plot(t, tr[0::10], marker='o')
-plt.legend(['Direction of Arrival'])
+plt.plot(t, trajectory[0::10], marker='o')
+plt.legend([f"Azymut obiektu nr {i+1}" for i in range(4)])
 plt.axhline(y=90, color='g', linestyle='-')
 plt.axhline(y=180, color='m', linestyle='-')
 plt.axhline(y=270, color='y', linestyle='-')
@@ -37,7 +37,7 @@ plt.axhline(y=360, color='b', linestyle='-')
 
 plt.title(sys.argv[1])
 ax1.set_xlabel('Czas [t]')
-ax1.set_ylabel('DOA [deg]')
+ax1.set_ylabel('Azymut [°]')
 ax1.grid(True, linestyle='--', alpha=0.7)
 ax1.set_ylim(0, 400)
 ax1.set_xlim(0, 1)
@@ -56,8 +56,8 @@ stem = Path(sys.argv[1]).stem  # Gets "obj_at_deg90"
 plt.savefig(f'azymut/{stem}.svg', format='svg')
 
 plt.figure()
-t = np.linspace(0, len(perf[0]), len(perf[0])-1)
-plt.plot(t, perf[0][1:])
+t = np.linspace(0, len(perf), len(perf)-1)
+plt.plot(t, perf[1:])
 plt.grid(True, linestyle='--', alpha=0.7)
 plt.xlabel('n')
 plt.ylabel('t [ms]')

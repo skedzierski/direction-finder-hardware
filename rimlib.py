@@ -158,29 +158,38 @@ class rim_module:
         use_cfar = True
 
         if use_cfar:
-            recv_data_len = 8
-            data_offset = 0
-            objs_to_track = 3
+            objs_to_track = 4
+            recv_data_len = objs_to_track*4+4
+            azimuth_start = 0
+            azimuth_end = recv_data_len-4
+            perf_start = azimuth_end
+            perf_end = perf_start+4
         else:
             recv_data_len = 8
             data_offset = 0
             objs_to_track = 1
         
-        azimuth = [[]]*objs_to_track
-        perf = [[]]*objs_to_track
-        cn = 0
+        azimuth = []
+        perf = []
 
-        while cn < 732:
+        raw_meas = []
+        cn = 0
+        while cn < 733:
+            data = self.ser.read(recv_data_len)
+            raw_meas.append(data)
             cn += 1
-            for i in range(objs_to_track):
-                data = self.ser.read(recv_data_len)
-                azimuth_data = data[data_offset+0:data_offset+4]
-                perf_data = data[data_offset+4:data_offset+8]
-                azimuth[i].append(struct.unpack('f', azimuth_data))
-                perf[i].append(struct.unpack('I', perf_data)[0]/1000.0)
-            print(cn)
         
-        print('end')
+        for sample in raw_meas:
+            objs = []
+            azimuth_data = sample[azimuth_start:azimuth_end]
+            perf_data = sample[perf_start:perf_end]
+            for i in range(objs_to_track):
+                sample_azimuth = struct.unpack('f', azimuth_data[i*4:(i+1)*4])[0]
+                objs.append(sample_azimuth)
+            sample_perf = struct.unpack('I', perf_data)[0]/1000.0
+            azimuth.append(tuple(objs))
+            perf.append(sample_perf)
+        
         command = 'END'
         self.ser.write(command.encode('ascii'))
         data = self.ser.read(2)

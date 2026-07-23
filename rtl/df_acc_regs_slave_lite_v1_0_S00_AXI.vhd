@@ -147,7 +147,9 @@ architecture arch_imp of df_acc_regs_slave_lite_v1_0_S00_AXI is
 	ATTRIBUTE MARK_DEBUG OF axi_araddr : SIGNAL IS "true";
 	ATTRIBUTE MARK_DEBUG OF axi_rvalid : SIGNAL IS "true";
 	ATTRIBUTE MARK_DEBUG OF S_AXI_RREADY : SIGNAL IS "true"; 
-	ATTRIBUTE MARK_DEBUG OF slv_reg2 : SIGNAL IS "true"; 
+	ATTRIBUTE MARK_DEBUG OF slv_reg2 : SIGNAL IS "true";
+	ATTRIBUTE MARK_DEBUG OF slv_reg1 : SIGNAL IS "true"; 
+
 
 begin
 	-- I/O Connections assignments

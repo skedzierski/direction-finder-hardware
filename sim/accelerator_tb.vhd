@@ -93,6 +93,18 @@ begin
             wait for CLK_PERIOD;
             fifo_pop <= '0';
             wait for CLK_PERIOD;
+            
+            fifo_pop <= '1';
+            wait for CLK_PERIOD;
+            fifo_pop <= '0';
+            wait for CLK_PERIOD;
+
+            fifo_pop <= '1';
+            wait for CLK_PERIOD;
+            fifo_pop <= '0';
+            wait for CLK_PERIOD;
+            
+            wait for 1 us;
             s_copied_result <= '1';
             wait for CLK_PERIOD;
             s_copied_result <= '0';

@@ -137,7 +137,7 @@ signal threshold_addr: std_logic_vector(11 downto 0);
 type fifo_mem is array(0 to THRESHOLD_FIFO_SIZE-1) of std_logic_vector(11 downto 0);
 signal threshold_addr_fifo: fifo_mem;
 
-constant FIFO_ADDR_WIDTH: integer := integer(ceil(log2(real(THRESHOLD_FIFO_SIZE))));
+constant FIFO_ADDR_WIDTH: integer := integer(ceil(log2(real(THRESHOLD_FIFO_SIZE))))+1;
 signal threshold_fifo_wr_ptr: std_logic_vector(FIFO_ADDR_WIDTH-1 downto 0);
 signal threshold_fifo_rd_ptr: std_logic_vector(FIFO_ADDR_WIDTH-1 downto 0);
 signal s_threshold_fifo_has_data: std_logic;
@@ -288,8 +288,8 @@ begin
     if result_wr='1' and proc_working = '1' then
       if result_cnt/=X"FFFF" then -- licznik result_cnt zlicza tylko do 64k !
         detection_distance <= detection_distance + 1;
-        if s_magnitude > x"0000" & threshold_from_cpu then
-          if to_integer(unsigned(threshold_fifo_wr_ptr)) < THRESHOLD_FIFO_SIZE-1 and detection_distance > MIN_BIN_DISTANCE then
+        if s_magnitude > (x"0000" & threshold_from_cpu) then
+          if to_integer(unsigned(threshold_fifo_wr_ptr)) < THRESHOLD_FIFO_SIZE and detection_distance > MIN_BIN_DISTANCE then
             threshold_addr_fifo(to_integer(unsigned(threshold_fifo_wr_ptr))) <= wr_ptr_result-3;
             threshold_fifo_wr_ptr <= threshold_fifo_wr_ptr + 1;
             detection_distance <= 0;
@@ -302,7 +302,7 @@ begin
     end if;
 
     if threshold_fifo_pop = '1' then
-      if to_integer(unsigned(threshold_fifo_wr_ptr)) < THRESHOLD_FIFO_SIZE and s_threshold_fifo_has_data = '1' then
+      if s_threshold_fifo_has_data = '1' then
         threshold_fifo_rd_ptr <= threshold_fifo_rd_ptr + 1;
       end if;
     elsif start_proc = '1' then
