@@ -25,11 +25,11 @@ perf.pop(0)
 perf.pop(1)
 
 
-t = np.linspace(0, 1, (len(trajectory)//10)+1)
+t = np.linspace(0, 1, len(trajectory))
 fig, ax1 = plt.subplots(figsize=(10, 6))
 
-plt.plot(t, trajectory[0::10], marker='o')
-plt.legend([f"Azymut obiektu nr {i+1}" for i in range(4)])
+plt.plot(t, trajectory)
+plt.legend([f"Azymut obiektu nr {i+1}" for i in range(len(trajectory[0]))])
 plt.axhline(y=90, color='g', linestyle='-')
 plt.axhline(y=180, color='m', linestyle='-')
 plt.axhline(y=270, color='y', linestyle='-')

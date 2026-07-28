@@ -158,7 +158,7 @@ class rim_module:
         use_cfar = True
 
         if use_cfar:
-            objs_to_track = 4
+            objs_to_track = 16
             recv_data_len = objs_to_track*4+4
             azimuth_start = 0
             azimuth_end = recv_data_len-4
@@ -185,7 +185,8 @@ class rim_module:
             perf_data = sample[perf_start:perf_end]
             for i in range(objs_to_track):
                 sample_azimuth = struct.unpack('f', azimuth_data[i*4:(i+1)*4])[0]
-                objs.append(sample_azimuth)
+                if sample_azimuth > 0:
+                    objs.append(sample_azimuth)
             sample_perf = struct.unpack('I', perf_data)[0]/1000.0
             azimuth.append(tuple(objs))
             perf.append(sample_perf)
