@@ -1,0 +1,3 @@
+używając min distance=1 robimy dwa razy taki sam namiar
+wychodzi że układ przestaje rozróżniać nadajniki poniżej różnicy częstotliwośći wynoszącej 1,45 kHz
+teoretycznie granica wynosi 1,464 kHz
