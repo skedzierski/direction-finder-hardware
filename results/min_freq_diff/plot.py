@@ -1,10 +1,10 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-F = [10, 5, 4, 3, 2, 1.5, 1.47, 1.465, 1.46484, 1.45]
+F = [10, 9, 8, 7, 6, 5, 4, 3, 2.5]
 
-true_value = 45.0
-rel_errors = []
+true_value = 315.0
+max_abs_errors = []
 for f in F:
     abs_errors = []
     with open(f'azimuth_{f}khz_3bins.txt') as f:
@@ -16,14 +16,15 @@ for f in F:
         measured_value = float((text_values[1].strip()))
         abs_errors.append(abs(measured_value-true_value))
     max_error = max(abs_errors)
-    max_rel_error = max_error/true_value
-    rel_errors.append(max_rel_error)
-    print(max_rel_error)
+    max_abs_errors.append(max_error)
+    print(max_error)
 
-with open('rel_errors.txt', 'w') as f:
-    for err in rel_errors:
+with open('abs_errors.txt', 'w') as f:
+    for err in max_abs_errors:
         f.write(str(err))
         f.write('\n')
 
-plt.plot(F, rel_errors, marker='.')
+plt.plot(F, max_abs_errors, marker='.')
+plt.xlabel('f [kHz]')
+plt.ylabel('maksymalny błąd bezwzględny namiaru [°]')
 plt.savefig('test.png')
