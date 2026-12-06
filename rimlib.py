@@ -160,7 +160,7 @@ class rim_module:
         if use_cfar:
             recv_data_len = 8
             data_offset = 0
-            objs_to_track = 3
+            objs_to_track = 4
         else:
             recv_data_len = 8
             data_offset = 0
@@ -170,7 +170,7 @@ class rim_module:
         perf = [[]]*objs_to_track
         cn = 0
 
-        while cn < 732:
+        while cn < 400:
             cn += 1
             for i in range(objs_to_track):
                 data = self.ser.read(recv_data_len)
