@@ -158,12 +158,9 @@ class rim_module:
         use_cfar = True
 
         if use_cfar:
-            objs_to_track = 16
-            recv_data_len = objs_to_track*4+4
-            azimuth_start = 0
-            azimuth_end = recv_data_len-4
-            perf_start = azimuth_end
-            perf_end = perf_start+4
+            recv_data_len = 8
+            data_offset = 0
+            objs_to_track = 4
         else:
             recv_data_len = 8
             data_offset = 0

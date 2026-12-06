@@ -18,3 +18,5 @@ direction_finder
 azymut
 energia
 .vscode
+*.pdf
+*.png

@@ -2,7 +2,6 @@ library IEEE;
 use ieee.std_logic_1164.all;
 use ieee.std_logic_unsigned.all;
 use IEEE.numeric_std.all;
-use ieee.math_real.all;
 
 entity accelerator_with_bram is
   generic (
@@ -134,14 +133,6 @@ signal finder_max_addr: std_logic_vector(11 downto 0);
 
 -- Sygnały modułu progowania
 signal threshold_addr: std_logic_vector(11 downto 0);
-type fifo_mem is array(0 to THRESHOLD_FIFO_SIZE-1) of std_logic_vector(11 downto 0);
-signal threshold_addr_fifo: fifo_mem;
-
-constant FIFO_ADDR_WIDTH: integer := integer(ceil(log2(real(THRESHOLD_FIFO_SIZE))))+1;
-signal threshold_fifo_wr_ptr: std_logic_vector(FIFO_ADDR_WIDTH-1 downto 0);
-signal threshold_fifo_rd_ptr: std_logic_vector(FIFO_ADDR_WIDTH-1 downto 0);
-signal s_threshold_fifo_has_data: std_logic;
-signal detection_distance: natural;
 
 
 
@@ -168,8 +159,6 @@ ATTRIBUTE MARK_DEBUG : STRING;
 -- ATTRIBUTE MARK_DEBUG OF delay: signal is "true";
 -- ATTRIBUTE MARK_DEBUG OF delay_enable: signal is "true";
 ATTRIBUTE MARK_DEBUG OF threshold_fifo_pop: signal is "true";
-ATTRIBUTE MARK_DEBUG OF threshold_fifo_rd_ptr: signal is "true";
-ATTRIBUTE MARK_DEBUG OF threshold_fifo_wr_ptr: signal is "true";
 ATTRIBUTE MARK_DEBUG OF threshold_from_cpu: signal is "true";
 ATTRIBUTE MARK_DEBUG OF s_magnitude: signal is "true";
 ATTRIBUTE MARK_DEBUG OF threshold_fifo_has_data: signal is "true";
@@ -275,46 +264,25 @@ begin
   end if;
 end process;
 
-thresholding: process(clk, rst)
-begin
-  if rst = '1' then
-    threshold_fifo_wr_ptr <= (others => '0');
-    threshold_fifo_rd_ptr <= (others => '0');
-    detection_distance <= 0;
-    for i in 0 to THRESHOLD_FIFO_SIZE-1 loop
-      threshold_addr_fifo(i) <= (others => '0');
-    end loop;
-  elsif rising_edge(clk) then
-    if result_wr='1' and proc_working = '1' then
-      if result_cnt/=X"FFFF" then -- licznik result_cnt zlicza tylko do 64k !
-        detection_distance <= detection_distance + 1;
-        if s_magnitude > (x"0000" & threshold_from_cpu) then
-          if to_integer(unsigned(threshold_fifo_wr_ptr)) < THRESHOLD_FIFO_SIZE and detection_distance > MIN_BIN_DISTANCE then
-            threshold_addr_fifo(to_integer(unsigned(threshold_fifo_wr_ptr))) <= wr_ptr_result-3;
-            threshold_fifo_wr_ptr <= threshold_fifo_wr_ptr + 1;
-            detection_distance <= 0;
-          end if;
-        end if;
-      end if;
-    elsif start_proc = '1' then
-      threshold_fifo_wr_ptr <= (others => '0');
-      detection_distance <= 0;
-    end if;
-
-    if threshold_fifo_pop = '1' then
-      if s_threshold_fifo_has_data = '1' then
-        threshold_fifo_rd_ptr <= threshold_fifo_rd_ptr + 1;
-      end if;
-    elsif start_proc = '1' then
-        threshold_fifo_rd_ptr <= (others => '0');
-    end if;
-  end if;
-end process;
-
-s_threshold_fifo_has_data <= '1' when threshold_fifo_rd_ptr < threshold_fifo_wr_ptr else '0';
-threshold_fifo_has_data <= s_threshold_fifo_has_data;
-
-threshold_addr <= threshold_addr_fifo(to_integer(unsigned(threshold_fifo_rd_ptr)));
+threshold_fifo_inst: entity work.threshold_fifo
+  generic map (
+    THRESHOLD_FIFO_SIZE => THRESHOLD_FIFO_SIZE,
+    MIN_BIN_DISTANCE => MIN_BIN_DISTANCE
+  )
+  port map (
+    clk => clk,
+    rst => rst,
+    start_proc => start_proc,
+    result_wr => result_wr,
+    proc_working => proc_working,
+    result_cnt => result_cnt,
+    s_magnitude => s_magnitude,
+    threshold_from_cpu => threshold_from_cpu,
+    wr_ptr_result => wr_ptr_result,
+    threshold_fifo_pop => threshold_fifo_pop,
+    threshold_addr => threshold_addr,
+    threshold_fifo_has_data => threshold_fifo_has_data
+  );
 
 processing_start <= cpu_copied_result;
 finder_max_val_o <= finder_max_val;
