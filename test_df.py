@@ -23,12 +23,11 @@ perf.pop(0)
 perf.pop(1)
 
 
-t = np.linspace(0, 1, (len(trajectory[0])//10)+1)
+t = np.linspace(0, 1, len(trajectory[0]))
 fig, ax1 = plt.subplots(figsize=(10, 6))
 
 for tr in trajectory:
-    print(tr[0:10])
-    plt.plot(t, tr[0::10], marker='o')
+    plt.plot(t, tr)
 plt.legend(['Direction of Arrival'])
 plt.axhline(y=90, color='g', linestyle='-')
 plt.axhline(y=180, color='m', linestyle='-')
@@ -56,8 +55,9 @@ stem = Path(sys.argv[1]).stem  # Gets "obj_at_deg90"
 plt.savefig(f'azymut/{stem}.svg', format='svg')
 
 plt.figure()
-t = np.linspace(0, len(perf[0]), len(perf[0])-1)
-plt.plot(t, perf[0][1:])
+filtered_perf = [x for x in perf[0] if 0 < x < 10]
+t = np.linspace(0, len(filtered_perf), len(filtered_perf))
+plt.plot(t, filtered_perf)
 plt.grid(True, linestyle='--', alpha=0.7)
 plt.xlabel('n')
 plt.ylabel('t [ms]')
